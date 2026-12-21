@@ -1,0 +1,1 @@
+const a={January:"JAN",February:"FEB",March:"MAR",April:"APR",May:"MAY",June:"JUN",July:"JUL",August:"AUG",September:"SEP",October:"OCT",November:"NOV",December:"DEC"},s=r=>r.match(/^(\w+)\s+(\d+),\s+(\d{4})$/),c=r=>{const e=s(r);if(!e)return r.toUpperCase();const t=e[2].padStart(2,"0");return`${a[e[1]]??e[1].slice(0,3).toUpperCase()} ${t} · ${e[3]}`};export{c as l};

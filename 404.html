@@ -1,14 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <script>(function(){var c=navigator.connection;if(c&&(c.saveData||/(^|-)(2g|3g)$/.test(c.effectiveType||"")))return;["/assets/fraunces-latin-standard-normal-DihXLNYH.woff2","/assets/outfit-latin-wght-normal-Bc-8i84L.woff2","/fonts/caveat-subset.woff2"].forEach(function(h){var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="anonymous";l.href=h;document.head.appendChild(l)})})();</script>
 
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <!-- Browser chrome matches the paper. The site defaults to light whatever
-         the OS says, so the bar starts on light paper; useTheme re-stamps it
-         when a reader picks dark (or system on a dark OS). -->
-    <meta name="theme-color" content="#fcfcfb" />
+    <meta name="theme-color" content="#1b1a19" />
     <!-- managed-head:start — replaced per-route by scripts/prerender.mjs; this default is the home + SPA fallback -->
     <title>Aadesh Ingle</title>
     <meta name="description" content="Aadesh Ingle, founding engineer building production AI systems (agents, RAG, voice, evals). Writing on shipping reliable AI, deep learning, and the craft of engineering." />
@@ -46,28 +43,28 @@
          prerendered HTML paints correctly before the main CSS bundle loads. -->
     <style>
       :root {
-        --background: 60 11% 99%;
-        --foreground: 60 5% 8%;
-        --card: 60 12% 95%;
-        --rule: 60 10% 89%;
-        --ink: 60 5% 8%;
-        --brass: 50 4% 33%;
-        --terracotta: 211 59% 29%;
+        --background: 40 20% 97%;
+        --foreground: 30 4% 11%;
+        --card: 40 16% 93%;
+        --rule: 36 12% 86%;
+        --ink: 30 4% 11%;
+        --brass: 32 6% 36%;
+        --terracotta: 28 48% 36%;
         --paper: var(--background);
         color-scheme: light;
       }
       .dark {
-        --background: 60 3% 7%;
-        --foreground: 60 12% 92%;
-        --card: 60 4% 11%;
-        --rule: 60 4% 18%;
-        --ink: 60 12% 92%;
-        --brass: 53 5% 62%;
-        --terracotta: 211 70% 70%;
+        --background: 30 4% 10.5%;
+        --foreground: 40 22% 91%;
+        --card: 30 4% 14%;
+        --rule: 30 4% 20%;
+        --ink: 40 22% 91%;
+        --brass: 36 8% 63%;
+        --terracotta: 36 45% 68%;
         color-scheme: dark;
       }
       body {
-        font-family: 'Outfit Variable', 'Outfit', system-ui, -apple-system, sans-serif;
+        font-family: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
         margin: 0;
         background: hsl(var(--background));
         color: hsl(var(--foreground));
@@ -77,28 +74,19 @@
       }
     </style>
 
-    <!-- Pre-paint theme bootstrap. The site defaults to light; this applies a
-         reader's saved choice (dark, or system on a dark OS) before first
-         paint so the prerendered light HTML never flips after hydration.
-         Mirrors the resolution order in src/hooks/useTheme.ts: the
-         'theme-pref' key, then an explicit light/dark under the legacy
-         'theme' key, then light. -->
     <script>
-      // The prerendered page is already here: show it at once instead of
-      // fading it in. main.tsx lifts this mark after load, so content that
-      // arrives later (a route change, a modal) still enters with motion.
       document.documentElement.setAttribute('data-first-paint', '');
       (function () {
         try {
           var pref = localStorage.getItem('theme-pref');
           if (pref !== 'light' && pref !== 'dark' && pref !== 'system') {
             var legacy = localStorage.getItem('theme');
-            pref = legacy === 'dark' ? 'dark' : 'light';
+            pref = legacy === 'light' ? 'light' : 'dark';
           }
           var dark = pref === 'dark' ||
             (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (dark) document.documentElement.classList.add('dark');
-        } catch (e) { /* private mode: fall through to the light default */ }
+          document.documentElement.classList.toggle('dark', dark);
+        } catch (e) { /* private mode: keep dark default */ }
       })();
     </script>
 
@@ -109,13 +97,13 @@
          a prerendered document is never activated, only built and dropped.
          Route code is prefetched on intent instead (src/lib/routeLoaders.ts). -->
 
-    <script type="module" crossorigin src="/assets/index-DZxOEB_K.js"></script>
+    <script type="module" crossorigin src="/assets/index-Cf7RDrWs.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-DzA5IH5n.js">
     <link rel="modulepreload" crossorigin href="/assets/router-BajukSaI.js">
     <link rel="modulepreload" crossorigin href="/assets/utils-BTGVH9Kg.js">
     <link rel="modulepreload" crossorigin href="/assets/ui-BaX_zA6d.js">
     <link rel="modulepreload" crossorigin href="/assets/icons-DE8LfaeU.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-D52JDMsv.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-DuegD4Bc.css">
   </head>
 
   <body>
