@@ -1,0 +1,57 @@
+# Aadesh Ingle
+
+> Founding engineer at Tailored AI building production AI systems: agents, voice, retrieval, and evaluation loops. Writing on shipping reliable AI, deep learning, and the craft of engineering.
+
+Every post on this site has a clean markdown version at `/blog/<slug>.md`. For example, https://aadesh-ingle.github.io/blog/evals-are-the-operating-system/ is also available at https://aadesh-ingle.github.io/blog/evals-are-the-operating-system.md.
+
+## Writing
+
+- [Stop Being the Thing Inside the Loop](https://aadesh-ingle.github.io/blog/stop-being-the-thing-inside-the-loop.md): A production agent loop needs external checks, durable state, and hard limits. Without those, it is repeated prompting with a budget.
+- [Golden Cases Come From Funerals](https://aadesh-ingle.github.io/blog/golden-cases-come-from-funerals.md): Our golden cases are anonymized production failures with assertions attached. Keeping the original thread, trace, and expected behavior has made them more useful than cases invented before launch.
+- [The Model Is the Easy Part](https://aadesh-ingle.github.io/blog/the-model-is-the-easy-part.md): In production, the model call sits inside permissions, policy, retries, evals, and traces. Those surrounding systems decide whether a promising demo survives contact with a customer workflow.
+- [The First Two Weeks Are for Listening](https://aadesh-ingle.github.io/blog/the-first-two-weeks-are-for-listening.md): Before I build for a new client, I watch the people doing the work: their tabs, workarounds, retyping, and judgment calls. Those first two weeks often change what we build first.
+- [Evals Are the Operating System](https://aadesh-ingle.github.io/blog/evals-are-the-operating-system.md): A freight-negotiation agent had become too eager to close, and we could not measure the cost cleanly. An 87-test suite with 19 production cases gave us a release gate for the next model migration.
+- [The Bug Was in the Transcript](https://aadesh-ingle.github.io/blog/the-bug-was-in-the-transcript.md): A voice-agent complaint can originate in speech recognition, model decisions, tool execution, or turn timing. I read the transcript and event trace in that order before touching the prompt.
+- [Trading Voice Quality for Reliability](https://aadesh-ingle.github.io/blog/the-voice-agent-tradeoff.md): A recruitment voice agent sounded natural but kept missing tool calls. We replaced one fused speech model with a slower, inspectable pipeline and measured whether reliability justified the extra latency.
+- [Three Thousand WhatsApp Messages a Day](https://aadesh-ingle.github.io/blog/structured-demand-from-chaos.md): A logistics customer receives about 3,000 WhatsApp messages and 500 emails a day. We turn them into CRM demand records with a queue, an LLM extractor, entity resolution, deduplication, and a review lane.
+- [Where the Human Belongs in the Loop](https://aadesh-ingle.github.io/blog/where-the-human-belongs-in-the-loop.md): Reviewing every AI output wastes the attention human oversight is meant to provide. Route uncertain and irreversible cases to people, then keep their corrections as evaluation data.
+- [Writing Down What You Didn't Measure](https://aadesh-ingle.github.io/blog/writing-down-what-you-didnt-measure.md): I keep a small file of project claims beside the evidence for each one. It preserves the difference between a measured result, an estimate, and something we believe but have not tested.
+- [Demos Close Deals. Boring Systems Keep Them.](https://aadesh-ingle.github.io/blog/demos-close-deals-boring-systems-keep-them.md): Ninety days after a successful AI demo, clients ask about failed batches, monthly cost, and recovery paths. Renewals depend on the answers.
+- [What Actually Happens When You Call an LLM API](https://aadesh-ingle.github.io/blog/what-actually-happens-when-you-call-an-llm-api.md): An LLM request crosses rate limits, tokenization, scheduling, inference, streaming, and billing before your application sees a response. That fuller model makes 429s, latency drift, and surprising bills easier to debug.
+- [Running Two Model Providers in Production](https://aadesh-ingle.github.io/blog/running-two-model-providers-in-production.md): We run OpenAI and Gemini across client deployments. Prompts need provider-specific work; the eval cases, contracts, and traces are what let us move safely between them.
+- [Own the Failure Before It Becomes a Story](https://aadesh-ingle.github.io/blog/own-your-got-damn-failures.md): After watching a friend write carefully about a breakup, I started treating personal failures more like postmortems: record what happened before memory makes my role smaller.
+- [Why Output Tokens Cost More Than Input](https://aadesh-ingle.github.io/blog/why-output-tokens-cost-more.md): Output generation is sequential and keeps cached state in GPU memory while a response runs. That mechanism helps explain the price gap and changes how I set output limits, prompt order, and streaming.
+- [Principles I Reread Before Starting Anything New](https://aadesh-ingle.github.io/blog/principles-i-reread-before-starting-anything-new.md): Six notes I reread before a new project or commitment. Each comes from a decision that cost more than writing the rule down would have.
+- [The Unreasonable Effectiveness of Cleaning Data](https://aadesh-ingle.github.io/blog/the-unreasonable-effectiveness-of-cleaning-data.md): A logistics customer's transporter table had missing identifiers, aliases, and duplicate companies. Cleaning it improved the downstream systems that depended on those records.
+- [BLEU Lies](https://aadesh-ingle.github.io/blog/bleu-lies.md): My image-captioning model scored ROUGE-L 39 and BLEU 10.3 on the same outputs. Reading the captions showed where both numbers were misleading.
+- [Search for Languages the Internet Forgot](https://aadesh-ingle.github.io/blog/search-for-languages-the-internet-forgot.md): My Master's work tested dense retrieval where training pairs, benchmarks, and web text were scarce. The hardest part was building evidence that retrieval worked in the target languages.
+
+## Tags
+
+- [#agents](https://aadesh-ingle.github.io/tags/agents/): 4 posts tagged #agents by Aadesh Ingle.
+- [#production](https://aadesh-ingle.github.io/tags/production/): 10 posts tagged #production by Aadesh Ingle.
+- [#llm](https://aadesh-ingle.github.io/tags/llm/): 6 posts tagged #llm by Aadesh Ingle.
+- [#evals](https://aadesh-ingle.github.io/tags/evals/): 5 posts tagged #evals by Aadesh Ingle.
+- [#engineering](https://aadesh-ingle.github.io/tags/engineering/): 8 posts tagged #engineering by Aadesh Ingle.
+- [#craft](https://aadesh-ingle.github.io/tags/craft/): 6 posts tagged #craft by Aadesh Ingle.
+- [#voice](https://aadesh-ingle.github.io/tags/voice/): 2 posts tagged #voice by Aadesh Ingle.
+- [#data](https://aadesh-ingle.github.io/tags/data/): 4 posts tagged #data by Aadesh Ingle.
+- [#infrastructure](https://aadesh-ingle.github.io/tags/infrastructure/): 4 posts tagged #infrastructure by Aadesh Ingle.
+- [#research](https://aadesh-ingle.github.io/tags/research/): 2 posts tagged #research by Aadesh Ingle.
+
+## Pages
+
+- [Journal](https://aadesh-ingle.github.io/blog/): Essays and notes on AI engineering, deep learning, and the craft of shipping reliable systems.
+- [About](https://aadesh-ingle.github.io/about/): About Aadesh Ingle: founding engineer building production AI systems, and what I think about while doing it.
+- [Books](https://aadesh-ingle.github.io/books/): A curated shelf of books that shaped how I think about technology, work, and life.
+- [Gallery](https://aadesh-ingle.github.io/gallery/): Moments captured while observing life. Photos that caught my eye and made me pause.
+- [Lists](https://aadesh-ingle.github.io/list/): Reading notes worth returning to, plus a field guide to people building local AI.
+- [Toolkit](https://aadesh-ingle.github.io/toolkit/): Tools, essays and startup programs for building a product, from the first commit to launch day.
+- [Tags](https://aadesh-ingle.github.io/tags/): Browse all essays by topic: production AI, engineering, LLMs, evals, agents, infrastructure, data, voice, research, and craft.
+
+## Optional
+
+- [RSS / Atom feed](https://aadesh-ingle.github.io/feed.xml)
+- [GitHub](https://github.com/aadesh-ingle)
+- [X (Twitter)](https://twitter.com/aadesh_gi)
+- [LinkedIn](https://linkedin.com/in/aadesh-ingle)

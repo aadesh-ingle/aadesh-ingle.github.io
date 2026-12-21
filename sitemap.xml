@@ -29,6 +29,50 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://aadesh-ingle.github.io/tags/</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://aadesh-ingle.github.io/tags/agents/</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://aadesh-ingle.github.io/tags/production/</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://aadesh-ingle.github.io/tags/llm/</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://aadesh-ingle.github.io/tags/evals/</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://aadesh-ingle.github.io/tags/engineering/</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://aadesh-ingle.github.io/tags/craft/</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://aadesh-ingle.github.io/tags/voice/</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://aadesh-ingle.github.io/tags/data/</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://aadesh-ingle.github.io/tags/infrastructure/</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://aadesh-ingle.github.io/tags/research/</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://aadesh-ingle.github.io/blog/stop-being-the-thing-inside-the-loop/</loc>
     <lastmod>2026-06-10</lastmod>
     <priority>0.8</priority>
