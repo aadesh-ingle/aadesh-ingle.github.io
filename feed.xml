@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Aadesh Ingle</title>
-  <subtitle>Aadesh Ingle, founding engineer building production AI systems (agents, RAG, voice, evals). Writing on shipping reliable AI, deep learning, and the craft of engineering.</subtitle>
+  <subtitle>Founding engineer at Tailored AI building voice agents, data pipelines, and the evals that keep them working once real customers show up.</subtitle>
   <id>https://aadesh-ingle.github.io/</id>
   <link href="https://aadesh-ingle.github.io/"/>
   <link rel="self" href="https://aadesh-ingle.github.io/feed.xml"/>
