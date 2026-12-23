@@ -4,65 +4,47 @@ Date: February 8, 2026
 Tags: #voice, #agents, #engineering
 Canonical: https://aadesh-ingle.github.io/blog/the-voice-agent-tradeoff/
 
-One of our customers runs a recruitment product where candidates talk to an AI by voice. The whole pitch is the conversation. It should feel like talking to a person, not navigating a phone tree. And users were getting frustrated and dropping out. The voice sounded natural, but the agent kept failing to *do* things mid-conversation: pull up the right information or trigger the right action on screen. A natural-sounding agent that doesn't do what you asked is worse than a clunky one that does.
+One of our customers runs a recruitment product where candidates talk to an AI over voice. The whole pitch is a natural conversation where candidates feel heard while moving through their application. Instead, people were getting frustrated and dropping out mid-session. The voice itself sounded great, yet the agent kept failing to *do* things during the call: pulling up the right details or triggering the right action on screen. A polite, natural voice that ignores what you asked it to do feels worse than a slightly clunkier one that actually works.
 
-The founder was worried, and he was right to be. For a product whose entire value is trust in a conversation, this was the one thing that couldn't be broken.
+The founder was worried, and he was right to be. When your entire product depends on trust inside a live conversation, broken actions kill it.
 
-## Tracing it to the architecture
+## Where prompt tuning stopped working
 
-We had built on OpenAI's Realtime API: speech in, speech out, with one model handling the conversation and tool calls. The demos were strong, but the user complaints clustered around actions that did not fire reliably. The transcript could read naturally while the requested change on screen failed. Documentation and community reports from that period described similar problems with tool calling on the Realtime preview.
+We had originally built the experience on OpenAI's Realtime API: speech in, speech out, with one fused model handling both the conversation and tool calls. Early demos looked impressive. Once real candidates used it, complaints clustered around actions that simply didn't fire. You could read the transcript afterward and everything looked smooth, except the screen change the candidate asked for had never happened. Other teams were hitting the same wall on the Realtime preview, including [Pipecat's documented tangle around Realtime function calling](https://github.com/pipecat-ai/pipecat/issues/917).
 
-We first tuned the prompt and rewrote the tool descriptions. Reliability improved a little, then plateaued. More prompt work was no longer producing evidence that the architecture could meet the product requirement.
+We started where everyone starts: rewriting the prompt and tightening the tool descriptions. Reliability ticked up slightly, then hit a hard ceiling. More prompt edits stopped producing any evidence that the single-model setup could meet what the product needed.
 
-**The product was not buying voice quality in isolation**
+Comparing the two options (what [LiveKit's model architecture docs](https://docs.livekit.io/agents/models/) split into speech-to-speech versus chained pipelines) made the tradeoff plain:
 
-| Case | What it wins | What it costs | Production risk |
+| Architecture | What it wins | What it costs | Production risk |
 | --- | --- | --- | --- |
-| **Speech-to-speech realtime** | Lowest-feeling latency, natural turn shape, best demo. | Harder to inspect and steer every intermediate decision. | When tool calls misfire, the failure hides inside one fused model session. |
-| **Stitched STT → LLM → TTS** | Inspectable transcript, mature text tool calling, replaceable stages. | More moving parts and a noticeable beat of latency. | Latency and orchestration become your responsibility. |
+| **Speech-to-speech realtime** | Lowest-feeling latency, natural turn shape, best demo. | Harder to inspect and steer intermediate decisions. | When tool calls misfire, the failure hides inside one fused session. |
+| **Stitched STT -> LLM -> TTS** | Inspectable transcript, mature text tool calling, replaceable stages. | More moving parts and a noticeable beat of latency. | Latency and orchestration become your responsibility. |
 
-## Reframing it as a product decision
+## Spending a month on an uglier pipeline
 
-We reframed the choice with the founder around what candidates came to do. They could tolerate a short pause, but a missed action broke the conversation and sometimes ended it. That made tool reliability the primary requirement and voice naturalness a secondary one.
+We sat down with the founder and reframed the choice around why candidates showed up in the first place. A short pause before the agent spoke was survivable. A missed screen action broke the flow and caused candidates to hang up. Once everyone agreed that tool reliability came ahead of voice polish, the engineering decision got much simpler.
 
-We researched Pipecat and LiveKit and spent about a month building a stitched-pipeline POC: speech-to-text, a text LLM with tool calling, and text-to-speech. It added latency and gave us three components to operate instead of one.
+We dug into Pipecat and LiveKit, then spent about a month building a stitched-pipeline POC: speech-to-text, a text LLM handling tool calls, and text-to-speech on the way out. That gave us three components to operate in place of one, plus noticeably more latency.
 
-We built a test set of statements a candidate might say and measured tool-trigger reliability on the pipeline. Around 40 of 50 statements triggered the right tool in our first baseline pass. That result came from our rough internal harness rather than a published benchmark. The misses were more informative than the score: most traced to overlapping tool descriptions that we could separate. We had not found an equally actionable pattern in the Realtime failures.
+To see if it actually helped, we wrote a rough internal test set of 50 statements a candidate might say during a session and checked whether each one triggered the right tool. Roughly 40 of 50 fired cleanly on the very first baseline pass. That number came from our own scrappy harness, so I wouldn't treat it like a public benchmark, yet it immediately gave us something we'd lacked on the Realtime path: failure patterns we could actually fix.
 
-The cost was real: responses landed at roughly 1.2 seconds, noticeably slower than the Realtime path. We took the tradeoff with our eyes open, because for this workflow a beat of silence was survivable and a wrong action was not.
+## What the 10 misses actually taught us
 
-The important detail is that the 1.2 seconds became inspectable. In the fused path, "it felt slow" and "it chose the wrong action" were hard to separate. In the stitched path, each stage had a receipt. If STT was slow, we saw it. If the LLM spent the budget choosing a tool, we saw it. If TTS blocked playback, we saw it. That is the hidden value of an uglier architecture: it gives you places to put instruments.
+Those first 10 misses were way more valuable than the 40 passes, because most of them pointed straight to concrete fixes:
 
-**What the decision rested on**
+- **Overlapping tools:** Two tools described nearly the same candidate intent under slightly different names. Splitting or collapsing those boundaries and adding negative examples gives you a clean fix.
+- **Missing screen state:** The model picked a tool that made sense for the spoken sentence, while ignoring what was currently on screen. Passing the visible UI state into the decision turn and validating transitions in code handles that directly.
+- **Short, ambiguous utterances:** Brief replies depended heavily on the previous turn and the candidate's record, so keeping prior context inside the eval case alongside the latest line makes those failures testable.
 
-| Claim | Status | Evidence |
-| --- | --- | --- |
-| Around 40 of 50 statements triggered the right tool in the first stitched baseline | Measured | Measured in our rough internal harness, not a public benchmark. |
-| Responses landed at roughly 1.2 seconds | Measured | Observed in the POC path and judged against the workflow tolerance. |
-| Realtime voice models have improved since then | Believed | The category has moved quickly; I would rerun the same evals before making the same call today. |
+The latency cost was real. Responses came back at around 1.2 seconds, which you could definitely feel compared to the Realtime API. We accepted that beat of silence with our eyes open because every piece of those 1.2 seconds became measurable.
 
-**Why the first 10 misses were useful**
+Inside a fused speech model, "it felt sluggish" and "it picked the wrong tool" blurred together. Inside the stitched pipeline, every hop left a receipt. If STT dragged, we saw it in the timings. If the LLM burned time choosing a tool, we saw it. If TTS blocked playback or [turn detection](https://docs.livekit.io/agents/logic/turns/) cut in early, we could isolate that stage and tune it independently. That's the unglamorous upside of an uglier architecture: it gives you seams where you can attach instruments.
 
-| Case | What the eval showed | What became actionable |
-| --- | --- | --- |
-| **Overlapping tools** | Two tools described the same user intent with slightly different names. | Collapse or separate tool boundaries, then add negative examples. |
-| **Missing screen state** | The model chose a valid action for the sentence but not for the current UI state. | Pass the visible state into the decision turn and validate transitions in code. |
-| **Transcript ambiguity** | The statement was short enough that the right action depended on prior context. | Keep the prior turn and candidate record in the eval case, not only the latest utterance. |
+## Eighteen months later
 
-**What this post is in conversation with**
+We shipped the stitched pipeline and the reliability complaints stopped. That "temporary" compromise ended up running as the core of the product for about a year and a half, long past the point where anyone called it temporary.
 
-- [LiveKit model architectures](https://docs.livekit.io/agents/models/): Official distinction between an STT–LLM–TTS pipeline and direct speech-to-speech models. The guide retains the historical internal results without assigning latency to individual stages.
-- [Application-side function execution](https://developers.openai.com/api/docs/guides/function-calling): The application executes a proposed function and returns its result; a model tool call is not the side effect itself.
-- [OpenAI Realtime and audio guide](https://developers.openai.com/api/docs/guides/realtime): The current official framing for realtime sessions, voice-agent sessions, tools, and conversation state.
-- [LiveKit turn detection documentation](https://docs.livekit.io/agents/logic/turns/): Breaks voice timing into VAD, endpointing, interruption handling, and speech scheduling; those are the variables behind the delivery failures described here.
-- [Pipecat OpenAI Realtime function calling issue](https://github.com/pipecat-ai/pipecat/issues/917): A concrete example of realtime voice tool calling getting tangled with context, transcription, and continuation behavior.
-- [LiveKit Agents](https://github.com/livekit/agents): Shows the current production components of a voice agent: STT/LLM/TTS pipelines, turn detection, tools, and tests.
-- [Need help building a real-time voice AI agent](https://www.reddit.com/r/AI_Agents/comments/1lrtbdr/need_help_building_a_realtime_voice_ai_agent/): Practitioners compare platform choices through turn-taking and latency problems they encountered. I treat it as field context, not benchmark evidence.
+Keep in mind that the 1.2-second beat only worked because candidates in a recruitment flow cared more about the screen doing the right thing than saving a fraction of a second on turn latency. A casual companion app or a rapid-fire support line could easily make the opposite call.
 
-## What happened after
-
-We shipped it. The reliability complaints stopped. And that "temporary" stitched architecture stayed the core of the product for about a year and a half, long past the point where anyone called it a compromise.
-
-Continuing to patch prompts would have delayed an architectural change that the production evidence already supported. The 1.2-second response time was acceptable only because candidates valued a correct action more than the missing fraction of a second; another voice product could make the opposite trade.
-
-Realtime voice models have improved since this decision. I would rerun the same evaluation before choosing an architecture today and let the new results, rather than the previous choice, decide.
+Realtime voice models have also improved a lot since we ran that POC. If I had to make the same architectural call today, I wouldn't coast on our old conclusion. I'd pull out those 50 candidate statements, run them against the current speech-to-speech models, and let fresh measurements settle it.

@@ -4,32 +4,22 @@ Date: July 9, 2022
 Tags: #data, #research
 Canonical: https://aadesh-ingle.github.io/blog/search-for-languages-the-internet-forgot/
 
-Many dense-retrieval papers I read during my Master's used millions of English query-document pairs, mature tooling, and benchmarks refined over years. My thesis setting had none of those advantages.
+Most dense-retrieval papers I read during my Master's took a lot of infrastructure for granted: millions of English query-document pairs, mature libraries, and benchmarks refined over years. My thesis sat on the opposite side of that divide. I was working on dense retrieval for low-resource languages with thin web corpora, almost no labeled pairs, and tooling built around general multilingual encoders.
 
-I worked on dense retrieval for languages with few training pairs, a thin web corpus, and tooling built around multilingual models. A model accepting the language as input did not guarantee good ranking quality for its queries.
+The first surprise was how quickly "supported by the encoder" fell apart in practice. A multilingual model can accept text in a language and still have a weak sense of what counts as relevant in it. Subword tokenizers chop rare words into noisy fragments, and with sparse training examples, related queries and documents never get pulled tight enough in embedding space. In retrieval, landing in roughly the right neighborhood still fails if the answer ends up at rank 40 instead of rank 1.
 
-## Where the evidence thins out
+## Building the yardstick first
 
-A multilingual encoder may have seen text in a language without learning a strong representation of relevance in that language. Tokenization can fragment rare words, and limited training data leaves fewer examples that pull related queries and documents together. In retrieval, a document landing near the correct cluster still fails if it appears at rank 40 instead of rank 1.
+I ended up spending far more time building training and evaluation sets than tweaking model architectures, because there wasn't an existing benchmark to download. We had to define relevance under a small annotation budget and audit labels by hand. When your evaluation set is small, even a handful of bad labels swings the reported numbers enough to send you chasing ghosts.
 
-I spent much of the project building training and evaluation sets because no benchmark provided them. We had to define relevance under a small annotation budget and inspect labels closely; with a small evaluation set, a few mislabeled pairs could move the reported metrics substantially.
+I'd underestimated how central that evaluation work was. Improving a low-resource retriever depends on having a credible way to judge relevance in the target language before you change a single weight.
 
-I had underestimated the evaluation work. Improving a low-resource retriever required a credible way to judge relevance in the target language, not only a model that could encode its text.
+Newer multilingual benchmarks put that annotation work front and center. [MIRACL](https://direct.mit.edu/tacl/article/doi/10.1162/tacl_a_00595/117438/MIRACL-A-Multilingual-Retrieval-Dataset-Covering) covers 18 languages with native-speaker relevance judgments baked into the dataset from the start. Earlier, [Mr. TyDi](https://aclanthology.org/2021.mrl-1.12/) found that multilingual dense retrieval didn't even beat plain BM25 across the board; hybrid scoring was often needed. And [SWIM-IR](https://aclanthology.org/2024.naacl-long.426/) comes at the data shortage from the other side by generating synthetic training pairs when human ones are scarce. Whatever method you try, the benchmark decides what progress you can actually see.
 
-Newer multilingual benchmarks make that work visible. MIRACL covers 18 languages with relevance judgments produced by native speakers. Mr. TyDi showed that multilingual dense retrieval did not beat BM25 uniformly, while hybrid signals helped in some settings. Benchmark construction determines which improvements can be measured.
+## Where the numbers landed
 
-**What this post is in conversation with**
+On our evaluation set, we reached 81% retrieval accuracy and an MRR of 57.83%. I won't dress those numbers up. Next to what English systems post on mature benchmarks, they're modest. Against the baselines available for that setting, they were real progress. Even more useful than the headline score was the failure analysis showing *where* the remaining errors lived.
 
-- [MIRACL: A Multilingual Retrieval Dataset Covering 18 Diverse Languages](https://direct.mit.edu/tacl/article/doi/10.1162/tacl_a_00595/117438/MIRACL-A-Multilingual-Retrieval-Dataset-Covering): MIRACL uses native-speaker relevance judgments across 18 languages, making the annotation work part of the benchmark itself.
-- [Mr. TyDi: A Multi-lingual Benchmark for Dense Retrieval](https://aclanthology.org/2021.mrl-1.12/): Mr. TyDi shows that multilingual dense retrieval did not uniformly beat BM25 across its non-English tasks.
-- [SWIM-IR](https://aclanthology.org/2024.naacl-long.426/): Recent direction for low-resource retrieval: synthetic training data across high- to very-low-resource languages when human pairs are scarce.
+The habit that stuck with me from that thesis is simple: inspect the training pairs and relevance judgments before touching the retriever. If the labels are shaky or thin, swapping architectures just generates noise.
 
-## Where it landed
-
-81% retrieval accuracy and an MRR of 57.83% on our evaluation. I'll resist the urge to dress those up. Against what English-language systems post on mature benchmarks, they're modest. Against the baselines available for the setting, they were real progress. And more importantly, the failure analysis told us *where* the remaining errors lived, which is worth more than the score itself.
-
-The habit I kept from the project is to inspect the training pairs and relevance judgments before changing the retriever. Those inputs determine what the metric can reveal about a new architecture.
-
-A model can accept text in a language while returning poor search results for the people who use it. Product claims about language coverage should therefore include retrieval quality measured in that language.
-
-I chose the problem because language technology learns from the text available online, and that supply is distributed unevenly across languages. Without deliberate datasets and native-speaker evaluation, poorer retrieval quality becomes the default for speakers whose languages have less text on the web.
+I picked this problem because language systems learn from whatever text happens to exist online, and that supply is wildly uneven across languages. An API can claim support for a language and still hand back terrible search results to the people who speak it. Without deliberate datasets and native-speaker evaluation, weak retrieval stays the default for any language with less text on the web.

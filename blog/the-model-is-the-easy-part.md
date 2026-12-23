@@ -4,41 +4,19 @@ Date: June 2, 2026
 Tags: #production, #engineering, #agents
 Canonical: https://aadesh-ingle.github.io/blog/the-model-is-the-easy-part/
 
-In the AI systems I have worked on, the model invocation is small enough to understand in an afternoon. Most of the engineering work lives around it: permissions, policy, evals, observability, retries, and the boundary around which parts of a workflow the model may touch.
+In the AI systems I've worked on, the actual model call is small enough to read and understand in an afternoon. Almost all of the real engineering lives outside it: permissions, policy checks, evals, observability, retries, and the exact boundary around what the model is allowed to touch.
 
-A capable model makes the first demonstration arrive quickly. Production adds partial permissions, stale records, malformed tool arguments, user corrections, and provider timeouts. Improving the model may help some of those cases, but it does not decide who can authorize a payment or how the system recovers after a tool fails halfway through a workflow.
+Good models make the first demo shockingly fast to build. Then production shows up with partial permissions, stale database records, malformed tool arguments, user corrections mid-flight, and upstream provider timeouts. Upgrading to a smarter model might help a couple of those edge cases, sure, though it still won't decide who is allowed to authorize a payment or how your backend cleans up after a tool fails halfway through a workflow.
 
-The following questions now come before model selection in my reviews.
+Because of that, my code reviews on AI features look pretty boring now. Before I ask which model a feature uses, I ask what happens when the model times out, calls the wrong tool, or hands back garbage. I check which actions the model can propose on its own versus which ones need policy code or a human sign-off. Can we reconstruct the prompt, retrieved context, tool calls, provider, model version, and final side effect from a trace? And which painful production bugs have actually been turned into regression tests instead of living on as war stories in Slack?
 
-## The part no demo shows
+Teams love promising they'll bolt those pieces on after launch. Wait until launch, though, and live customer traffic becomes your only test set, which means every bug fix happens under pressure while someone is waiting on an answer.
 
-A production path needs an answer for retries, stale records, partial permissions, user corrections, provider timeouts, and malformed tool arguments. It also needs an owner when the system cannot decide safely.
+## Start from the workflow, then draw the line in code
 
-If I am reviewing an AI feature now, I ask for these before I ask which model it uses:
+Projects burn weeks when a team starts with a shiny capability and goes hunting for a workflow to wedge it into. I'd rather start by walking through the user's actual day: where work piles up, what gets dropped between handoffs, and which judgment calls currently depend on one experienced operator. Sometimes that walkthrough leads straight to an LLM. Sometimes it leads to a plain queue and a form, and you save yourself a lot of complexity.
 
-**Questions that matter before the model choice**
-
-**Failure:** What happens when the model returns nothing useful, calls the wrong tool, or times out halfway through a workflow?
-
-**Authority:** Which actions can the model propose, and which actions require code, policy, or a human approval?
-
-**Evidence:** What trace lets you reconstruct the prompt, retrieved context, tool calls, provider, model version, and final side effect?
-
-**Regression:** Which real failures have been turned into tests, and which ones are still only stories in Slack?
-
-_The answers do not need to be fancy. They need to exist._
-
-Teams often plan to add those controls after launch. By then, production traffic is the only dataset and each fix happens under customer pressure. Tracing, evals, and recovery paths let the team learn from that traffic without treating every new case as an incident.
-
-## Start from the user's day, not the capability
-
-Projects lose time when a team begins with a capability and searches for somewhere to install it. I start by walking through the workflow: where work accumulates, what gets dropped, and which judgments depend on an experienced operator. That walkthrough may lead to an LLM, or it may lead to a queue and a form.
-
-## Decide what the model is not allowed to decide
-
-The most important architectural call in any system I've shipped was drawing the line between what the model proposes and what the code enforces. Anything involving money, compliance, or an irreversible action goes on the code side of the line. A prompt is a suggestion to a statistical process; it can drift with the next model version. Behavior that must never happen should be impossible, not unlikely. And "impossible" is spelled with an `if` statement, not with capital letters in the system prompt.
-
-**The model proposes; code owns the blast radius**
+When an LLM really does belong in the workflow, the most important call is separating what the model proposes from what your code enforces. Anything touching money, compliance, or an irreversible action belongs on the code side. A prompt is a polite suggestion to a probabilistic system, and it can drift the moment a provider ships a new checkpoint. Behavior that must never happen has to be structurally impossible, which means enforcing it with an `if` statement, schemas, and allowlists (Datadog's guide to [LLM guardrails](https://www.datadoghq.com/blog/llm-guardrails-best-practices/) treats them as runtime checks with telemetry, which is the right mental model). Shouting in all caps inside a system prompt won't save you.
 
 | Case | Model can do | Code must own |
 | --- | --- | --- |
@@ -46,31 +24,14 @@ The most important architectural call in any system I've shipped was drawing the
 | **Identity** | Suggest likely matches from messy input. | Canonical IDs, deduplication, and idempotency. |
 | **Compliance** | Classify or summarize evidence. | Allowed actions, audit log, retention, and escalation. |
 
-## Don't fight the model longer than the evidence supports
+There's a related mistake I've made myself: fighting an architecture longer than the evidence justifies. You can't out-prompt a broken design. I tried to do that on a [voice product](/blog/the-voice-agent-tradeoff/) before admitting the setup itself was wrong. What feels like persistence in the moment is often just attachment to your first draft. When production keeps spitting out the same failure class and every prompt tweak moves the needle less than the last one, the system is trying to tell you something. Low ego helps a lot here. Being willing to delete your own code is a real advantage when first versions are almost always wrong in some way you couldn't see on day one.
 
-You can't out-prompt a wrong architecture. I've tried, and I wrote up how that went on a voice product. There's a version of persistence that's really just attachment to your first design. When production keeps producing the same class of failure and your fixes keep moving the needle less each time, the system is telling you something. Low ego is operationally useful here. Being comfortable deleting your own work is a competitive advantage in a field where the first version is usually wrong in some way you couldn't have predicted.
+## Why the outer loop compounds
 
-## The outer loop is the durable advantage
+Raw model quality is rented. Whatever frontier endpoint you're calling today, your competitor can wire up the exact same API next quarter.
 
-Model quality is a rented advantage. Whatever you have, your competitor can call the same API next quarter. What compounds is the loop around it: evals that tell you whether a change helped, observability that turns a vague complaint into a traceable failure, retrieval and context that improve with every correction, feedback from real usage flowing back into the system. Two teams with identical models will diverge completely on the strength of their outer loops. I've never seen prompt cleverness compound. I've watched eval suites do it.
+What actually compounds is the outer loop you build around it: evals that tell you whether a change helped or broke something else, traces that turn a vague customer complaint into a reproducible failure, retrieval that sharpens as real corrections roll in, and feedback from daily usage wired back into your test suite. Two teams calling the exact same model will end up miles apart purely on the strength of those outer loops.
 
-The loop has to be outside the model to be useful. If the same prompt that generates the answer is also expected to enforce policy, validate tool calls, decide when to escalate, and explain whether it did a good job, the system has no independent instrument. The model can be part of judgment when the question is semantic. It should not be the only witness.
+That loop has to live outside the model to mean anything. If the same prompt generating the answer is also trusted to enforce policy, validate tool payloads, decide when to escalate, and grade its own work, you have zero independent measurement. A model can help with semantic judgment when the question is fuzzy, as long as deterministic code, golden cases, and real production sampling hold the ground truth.
 
-**What compounds after the first shipment**
-
-| Case | Weak version | Strong version |
-| --- | --- | --- |
-| **Observability** | Save the final answer and hope it explains the run. | Trace prompt, context, tool calls, model version, cost, latency, and side effects. |
-| **Guardrails** | Ask the model to behave in the system prompt. | Use code, schemas, policies, allowlists, and approval paths outside the model. |
-| **Evals** | Read a few examples before release. | Run golden cases, deterministic checks, calibrated judges, and production sampling. |
-| **Learning** | Fix incidents manually and move on. | Promote every painful incident into a named case or invariant. |
-
-**What this post is in conversation with**
-
-- [The Principles of Production AI](https://www.inngest.com/blog/principles-of-production-ai): Groups production AI work into evaluation, guardrails, and orchestration around the model call.
-- [Datadog LLM guardrails best practices](https://www.datadoghq.com/blog/llm-guardrails-best-practices/): Treats guardrails as runtime checks with telemetry rather than instructions added to a prompt.
-- [Lessons learned building agents in production](https://www.reddit.com/r/AI_Agents/comments/1t09uei/lessons_learned_building_agents_in_production/): A field report with the same blunt lesson: let the model reason; let the system enforce.
-
----
-
-The models are capable and continue to improve. The engineering question remains: what does the application do when a model response is wrong, incomplete, or unsafe to execute? Permissions, policy code, traces, and evals determine whether the team catches that response before a user experiences the consequence.
+I've never seen clever prompting compound. It rots the moment you swap models. Turning a real incident into a named eval case survives model upgrades and keeps paying off every time someone opens a pull request.

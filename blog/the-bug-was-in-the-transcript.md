@@ -4,56 +4,37 @@ Date: March 14, 2026
 Tags: #voice, #evals, #data
 Canonical: https://aadesh-ingle.github.io/blog/the-bug-was-in-the-transcript/
 
-When a normal program fails, you get a stack trace pointing somewhere. When a voice agent fails, you get a complaint ("it ended the call on me", "it didn't book the load", "it asked for my number three times"), a transcript, a tool-call log, and a feeling of dread. The failure is in there somewhere, spread across four systems that each swear they did their job.
+A caller complains: "it ended the call on me." If you jump straight to the call-end logic, you can easily burn an entire afternoon. When you actually pull the trace, you find the agent asked a confirmation question, the caller answered while TTS was still playing, the barge-in handler ignored the interruption, and the silence timer fired because the system thought nobody had spoken. Everything looked like a hang-up bug until the timestamps showed it was turn-taking state.
 
-After working through these incidents across several voice deployments, I now inspect the same layers in the same order. The first investigations were slower because I followed the complaint rather than the event sequence.
+When normal backend code breaks, you get a stack trace pointing at a line number. When a voice agent breaks, you get a frustrated summary ("it didn't book the load", "it asked for my number three times"), a transcript, a tool-call log, and a sinking feeling. The failure lives somewhere across four subsystems that each swear they did their job.
 
-## Read the layers in order
+Early on, my investigations dragged because I chased the wording of the complaint. After enough voice incidents across deployments, I stopped guessing and started reading every failing call in the exact same order.
 
-A voice conversation passes through audio capture, speech-to-text, the model's decision, tool execution, text-to-speech, and playback. Users experience failures at any of those layers as one conversation going wrong. I read the evidence in this order:
+## Walk the trace from audio to playback
 
-**First, the transcript against the audio intent.** Did the system *hear* what was said? Misrecognized entities are the classic: a company name mangled by STT, a number transcribed with a digit dropped. If the transcript is wrong, stop. Nothing downstream had a chance, and no prompt edit will fix a hearing problem.
+A single voice turn passes through audio capture, speech-to-text, the model's decision, tool execution, text-to-speech, and audio playback. To the caller, a bug in any of those stages feels identical: the conversation went off the rails. Walking the evidence strictly downstream saves hours.
 
-**Second, the decision against the transcript.** Given what the system heard, was the LLM's move reasonable? This is where you check the tool calls: did it call the right tool, with the right arguments, at the right turn? A model that heard correctly and chose wrongly is a genuine reasoning or prompting failure. This is the only layer where prompt work is even relevant, and in my experience it's the guilty layer less often than people assume.
+**1. Check the transcript against the audio intent.** Did the system actually *hear* what the caller said? Mangled company names and numbers transcribed with a dropped digit are classic culprits. If the transcript is wrong, stop right there. Nothing downstream had a shot, and editing the system prompt will never fix a hearing bug. Hearing failures belong in STT config, vocabulary hints, and entity lists.
 
-**Third, the tool result against the decision.** The model called the right thing and the backend returned something stale, empty, or slow. The agent then improvised around a bad answer, which reads to the user as confusion. The model takes the blame for the API's sins constantly.
+**2. Check the decision against the transcript.** Given what STT handed it, was the LLM's move reasonable? Look closely at the tool calls: right tool, right arguments, right turn? If the agent heard cleanly and still picked badly, you finally have a genuine reasoning or prompting bug. In my experience this layer is guilty far less often than teams assume, and when it is, the fix is a prompt or policy change paired with an eval case.
 
-**Fourth, the delivery.** Right hearing, right decision, right data, and the turn still failed: the response landed too late, talked over the caller, or the call-end logic fired early. Timing failures are invisible in transcripts, which only record what was said, not when. You need the timestamps, and you need to actually look at them.
+**3. Check the tool result against the decision.** Plenty of times the model called the right tool with clean arguments and the backend handed back something stale, empty, or sluggish. The model then tried to improvise around bad data, which sounded to the caller like total confusion. The LLM takes the blame for API sins constantly; those bugs need timeouts, retries, and response validation in plain code.
 
-The fastest way to waste an afternoon is to debug from the complaint label. "It ended the call on me" sounds like call-end logic until you find the agent asked a confirmation question, the caller answered during TTS playback, the interruption was ignored, and the silence timer fired because the system thought the user had not responded. The symptom was call ending. The bug was turn-taking state.
+**4. Check delivery and timing.** Hearing, reasoning, and backend data can all be spotless while the turn still collapses: the reply landed too late, talked right over the caller, or tripped an early hang-up. Plain transcripts hide timing failures completely because they record words without timestamps. You have to line up audio timestamps, response lifecycle events, and [turn-detection controls like VAD, endpointing, and interruption handling](https://docs.livekit.io/agents/logic/turns/). Real bugs here get subtle fast, from [cancelled responses throwing session errors](https://github.com/pipecat-ai/pipecat/issues/3755) to [realtime agents hanging after function calls](https://github.com/pipecat-ai/pipecat/issues/2179).
 
-**Same user complaint, different owners**
+## Why the complaint misleads you
 
-| Case | Possible layer | Evidence to demand | Wrong fix |
+The same caller complaint can come from completely different owners, which is why logging user speech state, agent speech state, and barge-in decisions (like the checklist in [Hamming's interruption handling runbook](https://hamming.ai/resources/voice-agent-interruption-handling-runbook)) matters so much more than staring at the chat log:
+
+| Complaint | Possible layer | Evidence to demand | Wrong fix |
 | --- | --- | --- | --- |
 | **"It ignored me"** | STT, interruption policy, or decision context. | Audio timestamp, partial transcript, agent speech state, barge-in decision. | Make the model apologize more. |
 | **"It asked twice"** | Memory/context, stale tool result, or missed prior turn. | Conversation state before the second ask and tool result freshness. | Add "do not repeat yourself" to the prompt. |
 | **"It booked wrong"** | Entity recognition, tool arguments, or backend validation. | Transcript entity, canonical ID lookup, tool payload, final write. | Tune voice naturalness. |
 | **"It hung"** | Tool timeout, TTS playback, event loop, or session state. | Tool duration, cancellation events, response lifecycle, websocket close reason. | Change the greeting. |
 
-_The complaint starts the investigation. It should not decide the fix._
+The biggest trap in voice engineering is that the system prompt is always the easiest thing to edit. So whenever STT drops a word, an API times out, or barge-in misfires, someone adds another sentence to the prompt to patch around it. Eventually, you're sitting on a fragile wall of prompt instructions where one innocent edit breaks behavior that always belonged in STT config, backend code, or orchestration timers.
 
-**What this post is in conversation with**
+## Turn the call into a test before you close the ticket
 
-- [OpenAI Realtime conversations guide](https://developers.openai.com/api/docs/guides/realtime-conversations): Documents the event flow connecting audio, text, function calls, and session state in a realtime conversation.
-- [LiveKit turn detection documentation](https://docs.livekit.io/agents/logic/turns/): Documents VAD, endpointing, turn completion, interruption handling, and speech scheduling as separate controls.
-- [Voice agent interruption handling runbook](https://hamming.ai/resources/voice-agent-interruption-handling-runbook): Provides a logging checklist for user speech state, agent speech state, interruption decisions, playback actions, and recovery.
-- [Pipecat response_cancel_not_active issue](https://github.com/pipecat-ai/pipecat/issues/3755): A small but real example of interruption/cancel semantics turning into a fatal voice-session bug.
-- [Realtime API bot hangs after function calls](https://github.com/pipecat-ai/pipecat/issues/2179): Shows why transcript, tool-call logs, event-loop behavior, and turn state all have to be read together.
-
-## Where the fix belongs
-
-Each layer requires a different kind of fix:
-
-- Hearing failures want **config and vocabulary work** (STT hints, entity lists), not prompts.
-- Decision failures want **prompt or policy changes**, and an eval case proving the change.
-- Tool failures want **code**: timeouts, retries, validation on what comes back.
-- Delivery failures want **orchestration tuning**: interruption thresholds, end-call conditions.
-
-The prompt is often the easiest component to edit, so teams use it to compensate for failures in speech recognition, APIs, or turn timing. Those instructions accumulate until a later prompt change affects behavior that should have belonged to code or configuration.
-
-## Preserve the failing call
-
-The investigation ends by capturing the input phrasing, expected tool call or behavior, and an assertion for the suite. A caller's unusual phrasing can recur with another caller, and the transcript preserves the evidence needed to test it again.
-
-The work resembles reading a flight recorder: align the transcript, tool events, and timestamps until the sequence makes sense. Voice failures include mishearing, wrong decisions, slow answers, and interruptions, so the transcript needs the surrounding event trace before it can explain the call.
+Before closing out a voice incident, capture the caller's exact phrasing, the expected tool call or state transition, and an assertion for your test suite while the trace is still open. Callers who phrase something weirdly almost never stay one-offs; someone else will say it the same way soon enough, and that transcript is the cheapest regression test you'll ever get.

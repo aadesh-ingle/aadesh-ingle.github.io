@@ -4,75 +4,41 @@ Date: June 21, 2025
 Tags: #llm, #infrastructure, #production
 Canonical: https://aadesh-ingle.github.io/blog/running-two-model-providers-in-production/
 
-Across the client systems we run, two model providers are live in production: OpenAI's GPT series and Google's Gemini through the Vertex AI SDK. One call-analytics deployment handles transcription, summarization, sentiment, and intent on Vertex end to end; other systems mix providers by task. Supporting both affects prompts, evaluation, tracing, and incident response.
+Running two LLM providers won't give you magical zero-downtime failover. Moving real production traffic still takes prompt adjustments and a full eval run, measured in days instead of milliseconds. We still run both across our client deployments: OpenAI's GPT models and Google's Gemini through the Vertex AI SDK.
 
-## Why bother
+Some systems split work across providers by task. One call-analytics deployment runs end to end on Vertex, handling transcription, summarization, sentiment, and intent. Supporting both providers touches everything from how we version prompts to how we debug incidents.
 
-The reasons are mostly operational.
+## Why we run both anyway
 
-Clients arrive with cloud commitments, and a GCP customer may require Vertex. Models also perform differently by task, with that difference changing between releases. A second provider gives us a migration path during sustained rate limits or degraded latency, although moving traffic still takes evaluation and prompt work. In practice, the advantage is movement measured in days instead of quarters, not instant failover.
+The reasons are mostly operational. Clients show up with cloud commitments, and a GCP customer often wants workloads on Vertex. Model quality also shifts across tasks and releases; a glance at the [Vertex AI release notes](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/release-notes) is a good reminder that provider behavior and model availability never sit still for long. Having a second provider already wired in gives us a way out during sustained rate limits or multi-day latency degradation. Switching in days beats spending a quarter rebuilding from scratch.
 
-Running two providers also forces the team to define an application contract: what the model receives, what it may return, which side owns retries, and what evidence each run leaves behind. That contract keeps provider-specific behavior at a boundary the team can inspect.
+There's a useful side effect, too. Supporting two providers forces you to spell out the application contract: what goes into the model, what structure can come back, who owns retries, and what every call leaves in the logs. That boundary keeps provider quirks contained in one place.
 
-## The myth of the portable prompt
+## Prompts don't port, evals do
 
-I expected to reuse prompts with small provider-specific adjustments. In practice, the same instructions produce different formatting, refusal, and tool-calling behavior. One model may truncate where another embellishes; another may comply where the first refuses. We therefore version prompt variants by provider rather than treating the prompt as portable application code.
+Early on, I assumed we'd share one prompt per task and tweak a line or two for each provider. That fell apart quickly. Identical instructions produce different formatting, refusal edges, and tool-calling habits. One model truncates where another adds extra commentary. One answers a borderline query and the other triggers a safety refusal. We stopped fighting that and started versioning prompt variants per provider.
 
-The eval suite transfers because its cases describe the product contract rather than a provider's behavior. We run the full suite before a provider or model change reaches a critical path. Aggregate improvements do not waive regressions on rate limits, tool arguments, or refusal behavior that matter to a particular workflow.
+The eval suite is what actually transfers, because its test cases describe what the product needs regardless of which model answers. Running the same cases across OpenAI and Vertex (for example, using [Promptfoo's Vertex provider](https://www.promptfoo.dev/docs/providers/vertex/) alongside OpenAI inside shared [test cases](https://www.promptfoo.dev/docs/configuration/test-cases/)) lets us gate every provider or model swap before it hits a critical path.
 
-I would design the evaluation and tracing harness before the router. The provider adapter should record which model served a request, which prompt and tool contract it saw, what it tried to do, and how the result compared with the same case on the other path.
+I read individual traces before looking at the aggregate score. Regressions usually show up in a single mangled tool argument, a soft refusal, markdown leaking into JSON, or a spike in retry costs long before they drag down the overall average. A higher headline score doesn't excuse broken tool calls or silent enum drift on a downstream workflow that expects strict JSON.
 
-## Two smaller lessons
+If I were starting a multi-provider setup from scratch, I'd build the eval suite and trace logging before writing a single line of routing code.
 
-**Keep the abstraction layer thin.** We normalize requests, responses, and errors, and stop there. The heavyweight do-everything LLM-router frameworks average away each provider's strengths to give you a lowest-common-denominator interface. A thin shim plus per-provider prompt variants kept the strengths and cost us a little duplication, which is the right trade.
+## Keep the adapter small and boring
 
-**Log which provider and model version served every single request.** The first time quality drifts and you can't answer "what changed?", you'll wish you had. Drift debugging without provenance is astrology.
+Our provider adapter is a quarantine layer. It normalizes requests, responses, and errors, and stops there. Heavyweight universal LLM-router frameworks try to smooth away every difference between providers, which usually leaves you with a lowest-common-denominator interface and one more opaque layer to debug. A thin shim plus per-provider prompt files means a little duplication, and it's a trade I'll make every time.
 
-**The receipt every model output should carry**
+Once an abstraction starts owning prompting, routing policy, eval logic, and fallback behavior, nobody can tell whether a regression came from the model, the prompt, the router, or the wrapper. Thin shims look less clever in a design doc. They're much easier to trace at 2 a.m.
 
-**Served by:** provider, region, model name, model version if exposed, SDK version, and fallback path.
+Here's roughly where we draw the line on what the adapter hides and what it keeps intact:
 
-**Prompt state:** prompt version, tool schema version, retrieval index version, and output contract version.
-
-**Run shape:** input tokens, output tokens, cached tokens if available, latency segments, retry count, and finish reason.
-
-**Debug handle:** provider request ID, internal trace ID, tenant, workflow, and the eval case name if the run came from a gate.
-
-_A provider abstraction is only useful if it preserves the details you need during drift._
-
-**What the abstraction should and should not hide**
-
-| Case | Normalize | Preserve |
+| Layer | Normalize | Preserve |
 | --- | --- | --- |
-| **Request** | Input text/messages, tool schema shape, timeout, max output, tracing metadata. | Provider-specific controls that materially change quality or cost. |
-| **Response** | Final text, structured payload, tool calls, token usage, latency segments. | Finish reasons, safety/refusal signals, model-version details. |
-| **Error** | Retryable vs terminal, quota vs validation, timeout vs provider failure. | Original error class and provider request ID. |
-| **Prompt** | The product contract and eval expectations. | Provider-specific wording when behavior proves it is necessary. |
+| **Request** | Input messages, tool schema shape, timeout, max output, trace metadata | Provider-specific controls that materially change quality or cost |
+| **Response** | Final text, structured payload, tool calls, token usage, latency segments | Raw tool-call payload, finish reasons, safety/refusal signals, model version |
+| **Error** | Retryable vs. terminal, quota vs. validation, timeout vs. provider failure | Original error class and provider request ID |
+| **Prompt** | Product contract and eval assertions | Provider-specific wording when tests prove it's needed |
 
-## The adapter is a quarantine layer
+On every call, we also log a full provenance receipt. We record what served it (provider, region, model name and version when exposed, SDK version, and fallback path) alongside the versions of the prompt, tool schema, retrieval index, and output contract. We also keep the run's cost and shape (token counts including cached tokens, segmented latencies, retries, and finish reason) tied to the internal trace ID, provider request ID, tenant, workflow, and eval case name if it came from a gate. The first time output quality drifts and you can't answer "what changed?", you'll be glad that's there. Drift debugging without provenance is astrology.
 
-The adapter contains provider differences at one explicit boundary.
-
-That means I want provider-specific code to be explicit and small: auth, endpoint shape, request construction, response parsing, retry classification, and usage accounting. Prompt variants live beside the provider, not buried inside a universal prompt builder. Tool-call parsing keeps the raw provider payload, even if the application gets a normalized object. Errors are normalized enough for operations, but the original error is still logged because "retryable provider error" is not enough when the provider changes behavior.
-
-The mistake is building the abstraction too high. Once the adapter owns prompting, routing policy, eval interpretation, and fallback behavior, nobody can tell whether a regression came from the model, the prompt, the router, or the abstraction itself. Thin shims are less elegant. They are also easier to debug at 2 a.m.
-
-**What to diff before moving traffic**
-
-| Case | Signal to inspect | Why it matters |
-| --- | --- | --- |
-| **Tool calls** | Names, arguments, missing calls, extra calls, and finish reasons. | The user sees a wrong side effect, not a "model behavior difference." |
-| **Refusals** | Safety blocks, soft refusals, and over-compliance on risky requests. | One provider may refuse where another tries to be helpful. |
-| **Shape** | JSON validity, required fields, enum drift, markdown leakage. | Most downstream systems are less forgiving than a chat UI. |
-| **Economics** | Input tokens, output tokens, cached tokens, retries, latency segments. | A better answer that doubles retry cost may still be a bad route. |
-
-_Aggregate score is the last line I read. The regression usually appears in a trace before it appears in the average._
-
-**What this post is in conversation with**
-
-- [Promptfoo test case configuration](https://www.promptfoo.dev/docs/configuration/test-cases/): Primary documentation for cases with inputs and assertions. The diagram uses invented outputs to illustrate a shared gate, not measured provider behavior.
-- [Vertex AI release notes](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/release-notes): A reminder that provider behavior and model availability are moving targets, not static dependencies.
-- [Promptfoo Vertex AI provider](https://www.promptfoo.dev/docs/providers/vertex/): Documents how Promptfoo configures Vertex models inside the same test cases used for other providers.
-- [OpenAI function calling guide](https://developers.openai.com/api/docs/guides/function-calling): Defines the application-side sequence: receive a tool call, execute code, return the tool output, and continue the model turn.
-
-Our experience covers model access through APIs and SDKs, not each provider's fine-tuning stack or vector platform. At that layer, the durable work is the harness: eval cases, logging, and application contracts. We can reuse those when a provider changes even though the prompts and adapters still need attention.
+One caveat on scope: everything here reflects calling models through APIs and SDKs. We haven't tried to make fine-tuning pipelines or provider-managed vector stores portable across clouds. At the API layer, prompts and adapters still need hands-on maintenance whenever a model changes, while the eval cases, contracts, and traces carry over.

@@ -4,44 +4,20 @@ Date: October 11, 2025
 Tags: #evals, #craft, #engineering
 Canonical: https://aadesh-ingle.github.io/blog/writing-down-what-you-didnt-measure/
 
-I keep a small file in each project with a claim beside its evidence. "Extraction accuracy around 97%" points to the eval run. "The bad negotiation behavior cost real money" is marked as an estimate from affected threads because we never measured it cleanly. I started the file after noticing how my memory treated those two statements over time.
+In every project I work on now, I keep a small file that puts each claim right next to its evidence. "Extraction accuracy around 97%" points straight to the eval run. "The bad negotiation behavior cost real money" is marked as an estimate from affected threads, because we never measured it cleanly. I started keeping the file after catching my own memory blur those two together.
 
-What memory does, given six months, is promote estimates into facts. A number you back-of-enveloped in a meeting gets repeated, and repetition launders it. By the third retelling, "roughly 40 of 50 in a quick harness we built that week" has become "80% reliability improvement," and you're not even lying. You've just lost the metadata. The claim outlived its uncertainty, and uncertainty is the part that made the claim honest.
+Give memory six months and it will promote an estimate into a fact. A number you did on the back of an envelope in a meeting gets repeated once, then twice, and repetition launders it. By the third retelling, "roughly 40 of 50 in a quick harness we built that week" has turned into "80% reliability improvement." Nobody even set out to lie. The metadata just fell off. The claim outlived its uncertainty, and that uncertainty was the part that made it honest.
 
-## The discipline
+Whenever a claim is about to enter a deck, a doc, or a client conversation, I take a couple of minutes to add a line to the file. I write down the exact sentence people are likely to repeat, tag it as `measured`, `estimated`, or `believed`, point to whatever backs it up (an eval run, a query, a dashboard, a transcript set, a meeting note, or the plain absence of one), and jot down the cheapest check that would move it up one level. There's no fourth tag called "basically true." The `believed` bucket isn't shameful at all; most real operating knowledge lives there. The trouble starts when you dress it up as a measurement.
 
-I record the measurement status when a claim first enters a deck, document, or client conversation, while I still remember how we obtained it.
+Keeping that small ledger pays off in ways I didn't expect when I started it. It's the same habit behind Michael Nygard's [architecture decision records](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions): six months later, when someone proposes building on top of "97%," anyone can audit the row without having to ask what you meant half a year ago. You know right away whether that foundation is solid or just hopeful.
 
-It costs minutes. When a number enters a deck, a doc, or a client conversation, it gets a line in the file with one of three labels: measured (with a pointer to the run), estimated (with the method, however crude), or believed (the honest word for "experienced people think so"). That third category isn't shameful. Most operating knowledge lives there. The shame is only in dressing it as the first category.
+It also changes what happens when someone pushes back. When a client or interviewer presses on a number and your answer is "that one's an estimate from affected threads, and here's how we got it," the conversation usually gets more trusting. People can hear the difference between calibration and confidence. Almost everyone has been burned by confidence.
 
-**The metadata that keeps a number from drifting**
+And the `estimated` rows double as a ranked backlog. Look at the claims you repeat most often and know least firmly, and you're looking straight at your most urgent measurement debt.
 
-**Claim:** the exact sentence people are likely to repeat.
+## The demo voice
 
-**Status:** measured, estimated, or believed. No fourth category called "basically true."
+All the social pressure pushes the other direction. The demo voice, the pitch voice, and the interview voice all reward rounding up: tighter numbers, cleaner stories, every hedge sanded off. Worse, it works in the short term, which is what makes it corrosive. Every inflated claim that lands smoothly raises the baseline for the next one, until you're spending all your energy propping up a reputation that keeps demanding bigger claims.
 
-**Evidence pointer:** eval run, query, dashboard, transcript set, meeting note, or the absence of one.
-
-**Upgrade path:** the cheapest measurement that would move the claim up one level.
-
-_The row is useful only if someone can audit it without asking you what you meant six months ago._
-
-The file helps in three recurring situations:
-
-- **Future-you can tell which numbers are load-bearing.** When someone proposes building on top of "97%", you know instantly whether that foundation is concrete or hope.
-- **Claims survive scrutiny because they arrive pre-scrutinized.** When a client or interviewer pushes on a number and the answer is "that one's an estimate from affected threads, here's how we got it," the conversation gets *more* trusting, not less. People can hear the difference between calibration and confidence. They've all been burned by confidence.
-- **It tells you what to measure next.** The estimated column is a ranked backlog. The claims you repeat most often and know least firmly are, almost by definition, your most urgent measurement debt.
-
-## Against the demo voice
-
-The pressure runs the other way, of course. The demo voice, the pitch voice, the interview voice all reward rounding up: tighter numbers, cleaner stories, the hedge sanded off. And in the short term it works, which is what makes it corrosive. Every inflated claim that lands successfully raises the baseline for the next one. You end up maintaining a reputation instead of having one.
-
-"I don't know yet" and "we never measured that cleanly" can slow a conversation that wants certainty. Over time, marking estimates consistently makes a measured claim easier for other people to trust and reuse.
-
-The practice requires only a small file and the discipline to update it while the evidence is still easy to find. That is enough to stop an estimate from acquiring false precision through repetition.
-
-**What this post is in conversation with**
-
-- [Service Level Objectives](https://sre.google/sre-book/service-level-objectives/): SRE service-level objectives show why a measurement needs a stable definition before a team can use it to make decisions.
-- [Documenting Architecture Decisions](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions): Same habit in architecture form: preserve context and consequences before memory rewrites why a decision happened.
-- [DORA metrics](https://dora.dev/guides/dora-metrics/): DORA provides an example of operational claims tied to explicit metric definitions and tracked consistently over time.
+"I don't know yet" and "we never measured that cleanly" can slow down a conversation that wants certainty. Still, marking an estimate while the evidence is still easy to find only takes a few minutes, and over time it's what makes people actually trust the numbers you did measure.

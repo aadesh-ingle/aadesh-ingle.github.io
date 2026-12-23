@@ -4,64 +4,30 @@ Date: February 15, 2025
 Tags: #llm, #infrastructure
 Canonical: https://aadesh-ingle.github.io/blog/why-output-tokens-cost-more/
 
-LLM providers commonly charge more for output tokens than input tokens. The difference follows, in part, from how serving systems process a prompt and generate a response. Understanding those two phases makes output limits, prompt caching, and streaming easier to reason about.
+Open almost any LLM pricing page and output tokens cost several times as much as input tokens. A big reason for that gap is what the hardware has to do when reading your prompt versus writing a reply, and keeping the two phases in mind saves real money once you start tuning prompts and limits.
 
-## One pass in, one token at a time out
+## One parallel pass in, one token at a time out
 
-When your request arrives, the prompt is processed in a single parallel pass. Every input token flows through the model together, the GPU does what GPUs love (large batched matrix work), and the per-token cost is comparatively small. This phase is called prefill.
+When a request hits the serving stack, the prompt goes through in a single parallel pass called prefill. Every input token flows through the model together, giving the GPU the large batched matrix math it was built for. Per-token compute cost stays relatively low.
 
-During generation, each new token depends on the previous output tokens. Serving systems still batch requests and parallelize model computation, but they cannot generate all positions in a response in one pass. Longer outputs therefore consume repeated decode steps and hold serving resources for longer.
+Generation works differently. Because each new token depends on all the tokens generated before it, the serving system steps through decode one token position at a time. Providers still batch multiple users' requests and parallelize math inside each step, yet longer answers force more sequential passes and keep the request alive on the cluster for longer.
 
-The model also caches attention keys and values for the tokens processed so far, and that state occupies GPU memory for the duration of a request. Long contexts affect memory occupancy as well as compute, which can reduce the number of requests a serving system handles concurrently.
+Memory tightens alongside compute. As tokens are processed, the model caches attention keys and values (the KV cache) in GPU memory so it doesn't recompute earlier context on every decode step. That memory stays pinned until the response finishes. As the [vLLM PagedAttention paper](https://arxiv.org/pdf/2309.06180) details, KV-cache footprint directly limits how many concurrent requests a GPU can serve at once. Long contexts and long replies compete directly for memory capacity.
 
-## What providers do about it, and why you see the side effects
+## Batching, prefix caching, and the side effects you feel
 
-Providers use techniques such as continuous batching to interleave decode steps from many requests and keep GPUs occupied. The resulting latency still varies with queue depth, request shape, and the other work being served at the same time.
+Serving stacks work hard to hide these bottlenecks. Continuous batching interleaves decode steps from many active requests to keep GPUs busy, while architectures like [disaggregated prefill and decode](https://aws.amazon.com/blogs/machine-learning/disaggregated-prefill-and-decode-for-llm-inference-on-sagemaker-hyperpod/) try to keep long prompts from stalling ongoing token generation. Even with those optimizations, your latency still moves with queue depth, request shape, and whatever else is sharing the cluster.
 
-Prompt caching provides another lever. When requests share a long prefix such as a system prompt or tool schema, a provider can reuse computed state instead of repeating the entire prefill. Discounted cached-input rates expose some of that reuse to customers.
+Prompt caching attacks the prefill side. When a stream of requests shares a long prefix (a system prompt, tool definitions, few-shot examples), the provider can reuse already-computed KV state instead of running prefill again. Discounted cached-input pricing passes part of that savings back to you (see [OpenAI's prompt caching docs](https://developers.openai.com/api/docs/guides/prompt-caching) and [this walkthrough of how prefix hashing works](https://sankalp.bearblog.dev/how-prompt-caching-works/)).
 
-The operational catch is that caching is literal. A timestamp, request ID, randomized example order, or user-specific paragraph placed near the top can turn a reusable prefix into a miss. The system may be logically equivalent and economically different. Prompt organization is therefore not only readability. It is cache-key design.
+The catch is that prefix caching is completely literal. Stick a timestamp, a request ID, a user-specific paragraph, or randomized few-shot examples near the top of your prompt, and you've turned a cache hit into a full-price miss. Even reordered keys in a serialized JSON schema can break prefix reuse. Two prompts can mean the exact same thing to the model and cost very different amounts to run.
 
-**Prompt shape decides whether prefix caching can help**
+## What actually saves money
 
-1. **Stable prefix first** System prompt, tool schemas, output contract, and examples stay byte-for-byte stable at the top. _Cacheable._
-2. **Volatile context later** Retrieved chunks, user-specific facts, timestamps, and conversation tail come after the shared prefix. _Pay full price only for what changes._
-3. **Deterministic serialization** Keep object key order and schema wording stable so logically identical prompts are also textually identical. _A reordered JSON object is a cache miss._
+In practice, these mechanics changed how we build, roughly in the order they've saved us money:
 
-_This is why prompt organization is infrastructure work. It changes cache hit rate, latency, and cost._
-
-## What this should change in how you build
-
-Practical consequences, in the order they've saved me money:
-
-1. **Cap output length anywhere prose isn't the product.** Output is the expensive direction and the slow one. An extraction task that returns a paragraph of polite framing around the JSON is paying premium rates for filler. Asking for terseness is a cost optimization, not a style preference.
-2. **Structure long prompts for cache hits.** Stable prefix first (system prompt, schemas, examples), volatile content last. A reordered prompt that breaks prefix-sharing silently turns cached rates back into full rates.
-3. **Don't pad max-token limits "to be safe."** Generous ceilings invite generous answers, and some serving stacks make scheduling decisions off your declared maximum. Set limits near what correct output actually needs.
-4. **Watch the verbosity of structured output.** Schema design is cost design: key names are tokens, nesting is tokens, and a chatty schema multiplies across every request you'll ever make.
-5. **Stream by default for anything user-facing.** It doesn't make generation faster, but it makes the sequential wait honest, and perceived latency is the latency users act on.
-
-**The practical knobs are not interchangeable**
-
-| Case | Helps most with | Failure mode |
-| --- | --- | --- |
-| **Output cap** | Cost and end-to-end latency | Set too low and the model truncates useful work. |
-| **Stable prefix** | Prefill latency and cached-input pricing | One timestamp or request ID near the top destroys reuse. |
-| **Short keys** | Structured-output token count | Over-optimized schemas become unreadable to humans. |
-| **Streaming** | Perceived latency | It does not reduce total decode work. |
-
-**What this post is in conversation with**
-
-- [Transformers caching](https://huggingface.co/docs/transformers/en/cache_explanation): The workbench simplifies autoregressive generation: prior attention keys and values are reused as the output grows. It is not a measured cost or latency model.
-- [Prefix caching](https://bentoml.com/llm/inference-optimization/prefix-caching): Practical explanation of KV reuse across shared prompt prefixes and where cache hit rates come from.
-- [How prompt caching works](https://sankalp.bearblog.dev/how-prompt-caching-works/): Readable walkthrough of paged attention, block hashing, and why stable prefixes matter.
-- [Disaggregated prefill and decode on SageMaker HyperPod](https://aws.amazon.com/blogs/machine-learning/disaggregated-prefill-and-decode-for-llm-inference-on-sagemaker-hyperpod/): Provider-side view of the same prefill/decode split and why long prompts disturb decode latency.
-- [OpenAI prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching): Official reference for cached-token accounting and why stable prompt prefixes become measurable cost signals.
-- [Efficient Memory Management for Large Language Model Serving with PagedAttention](https://arxiv.org/pdf/2309.06180): The vLLM paper explains why KV-cache memory management is central to serving throughput, not an implementation footnote.
-
-I spend output tokens where the generated text is itself the product. Extraction and classification paths use tighter ceilings, stable prompt prefixes, and compact schemas because verbosity there adds cost without helping the user.
-
-## Two consequences of the mechanism
-
-A large context window can become a memory constraint because the serving system keeps cached state for context tokens while generating the response. That state competes with other requests for GPU memory.
-
-The declared maximum output can also affect scheduling or memory planning in some serving stacks even when a response stops early. For that reason, I set the ceiling near the longest correct answer instead of treating it as a harmless safety margin.
+1. **Cap output anywhere prose isn't the product.** Output is the slow, expensive direction. An extraction call that wraps JSON in a polite paragraph of framing pays premium token rates for filler. Asking for terse replies and setting a tight ceiling directly cuts cost and latency, though setting the cap too low will truncate real work, so test the boundary.
+2. **Put the stable prefix first and serialize deterministically.** System prompt, tool schemas, output contract, and examples go at the top, byte-for-byte unchanged. Retrieved chunks, user facts, timestamps, and conversation history go at the bottom so you pay full prefill price only for what actually changes. Keep object key ordering deterministic so identical schemas produce identical text.
+3. **Stop padding `max_tokens` "just to be safe."** Generous ceilings invite wordy answers, and some serving stacks factor your declared maximum into scheduling and memory reservation even when a response finishes early. Pick a ceiling close to the longest valid output you expect.
+4. **Keep structured output schemas compact.** Key names and nesting are output tokens multiplied across every call you make. Trimming bloated field names adds up fast, as long as you stop before the schema becomes unreadable to the next engineer maintaining it.
+5. **Stream anything user-facing.** Streaming won't shorten total decode work or trim your bill, yet letting text appear as each token lands makes the sequential wait feel far shorter to the person watching the screen.

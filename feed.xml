@@ -13,7 +13,7 @@
     <link href="https://aadesh-ingle.github.io/blog/stop-being-the-thing-inside-the-loop/"/>
     <published>2026-06-10T00:00:00.000Z</published>
     <updated>2026-06-10T00:00:00.000Z</updated>
-    <summary>A production agent loop needs external checks, durable state, and hard limits. Without those, it is repeated prompting with a budget.</summary>
+    <summary>An unattended agent loop needs external checks, durable state, and hard caps. Without them, you're just paying a model to retry in the dark.</summary>
   </entry>
   <entry>
     <title>Golden Cases Come From Funerals</title>
@@ -21,7 +21,7 @@
     <link href="https://aadesh-ingle.github.io/blog/golden-cases-come-from-funerals/"/>
     <published>2026-06-07T00:00:00.000Z</published>
     <updated>2026-06-07T00:00:00.000Z</updated>
-    <summary>Our golden cases are anonymized production failures with assertions attached. Keeping the original thread, trace, and expected behavior has made them more useful than cases invented before launch.</summary>
+    <summary>Most of our eval cases started as production bugs. Keeping the real thread, trace shape, and expected behavior has beat every test case we tried to invent before launch.</summary>
   </entry>
   <entry>
     <title>The Model Is the Easy Part</title>
@@ -29,7 +29,7 @@
     <link href="https://aadesh-ingle.github.io/blog/the-model-is-the-easy-part/"/>
     <published>2026-06-02T00:00:00.000Z</published>
     <updated>2026-06-02T00:00:00.000Z</updated>
-    <summary>In production, the model call sits inside permissions, policy, retries, evals, and traces. Those surrounding systems decide whether a promising demo survives contact with a customer workflow.</summary>
+    <summary>You can understand the model call in an afternoon. Everything that breaks in production lives around it: permissions, policy code, retries, traces, and evals.</summary>
   </entry>
   <entry>
     <title>The First Two Weeks Are for Listening</title>
@@ -37,7 +37,7 @@
     <link href="https://aadesh-ingle.github.io/blog/the-first-two-weeks-are-for-listening/"/>
     <published>2026-05-17T00:00:00.000Z</published>
     <updated>2026-05-17T00:00:00.000Z</updated>
-    <summary>Before I build for a new client, I watch the people doing the work: their tabs, workarounds, retyping, and judgment calls. Those first two weeks often change what we build first.</summary>
+    <summary>Before I ask for repo access on a new client project, I want to sit with the people actually doing the work. Watching their tabs, retyping, and workarounds almost always changes what we build first.</summary>
   </entry>
   <entry>
     <title>Evals Are the Operating System</title>
@@ -45,7 +45,7 @@
     <link href="https://aadesh-ingle.github.io/blog/evals-are-the-operating-system/"/>
     <published>2026-04-12T00:00:00.000Z</published>
     <updated>2026-04-12T00:00:00.000Z</updated>
-    <summary>A freight-negotiation agent had become too eager to close, and we could not measure the cost cleanly. An 87-test suite with 19 production cases gave us a release gate for the next model migration.</summary>
+    <summary>Our freight-negotiation agent had gotten too eager to close, and we couldn't measure the cost cleanly. An 87-test suite with 19 real threads gave us a release gate before moving from GPT-4o to GPT-4.1.</summary>
   </entry>
   <entry>
     <title>The Bug Was in the Transcript</title>
@@ -53,7 +53,7 @@
     <link href="https://aadesh-ingle.github.io/blog/the-bug-was-in-the-transcript/"/>
     <published>2026-03-14T00:00:00.000Z</published>
     <updated>2026-03-14T00:00:00.000Z</updated>
-    <summary>A voice-agent complaint can originate in speech recognition, model decisions, tool execution, or turn timing. I read the transcript and event trace in that order before touching the prompt.</summary>
+    <summary>A voice-agent bug can hide in speech recognition, model decisions, tool responses, or turn timing. I read the transcript and event trace in that order before touching the prompt.</summary>
   </entry>
   <entry>
     <title>Trading Voice Quality for Reliability</title>
@@ -61,7 +61,7 @@
     <link href="https://aadesh-ingle.github.io/blog/the-voice-agent-tradeoff/"/>
     <published>2026-02-08T00:00:00.000Z</published>
     <updated>2026-02-08T00:00:00.000Z</updated>
-    <summary>A recruitment voice agent sounded natural but kept missing tool calls. We replaced one fused speech model with a slower, inspectable pipeline and measured whether reliability justified the extra latency.</summary>
+    <summary>A recruitment voice agent sounded natural until it kept missing actions on screen. Moving to a slower stitched pipeline fixed reliability and gave us stages we could actually measure.</summary>
   </entry>
   <entry>
     <title>Three Thousand WhatsApp Messages a Day</title>
@@ -69,7 +69,7 @@
     <link href="https://aadesh-ingle.github.io/blog/structured-demand-from-chaos/"/>
     <published>2026-01-17T00:00:00.000Z</published>
     <updated>2026-01-17T00:00:00.000Z</updated>
-    <summary>A logistics customer receives about 3,000 WhatsApp messages and 500 emails a day. We turn them into CRM demand records with a queue, an LLM extractor, entity resolution, deduplication, and a review lane.</summary>
+    <summary>A logistics customer gets around 3,000 WhatsApp messages and 500 emails a day. Turning them into CRM demand rows took a queue, an LLM extractor, entity resolution, deduplication, and a human review lane.</summary>
   </entry>
   <entry>
     <title>Where the Human Belongs in the Loop</title>
@@ -77,7 +77,7 @@
     <link href="https://aadesh-ingle.github.io/blog/where-the-human-belongs-in-the-loop/"/>
     <published>2025-11-08T00:00:00.000Z</published>
     <updated>2025-11-08T00:00:00.000Z</updated>
-    <summary>Reviewing every AI output wastes the attention human oversight is meant to provide. Route uncertain and irreversible cases to people, then keep their corrections as evaluation data.</summary>
+    <summary>Sending every AI output to a reviewer burns out their attention fast. Route uncertain or irreversible cases to people, and save the diffs as eval data.</summary>
   </entry>
   <entry>
     <title>Writing Down What You Didn't Measure</title>
@@ -85,7 +85,7 @@
     <link href="https://aadesh-ingle.github.io/blog/writing-down-what-you-didnt-measure/"/>
     <published>2025-10-11T00:00:00.000Z</published>
     <updated>2025-10-11T00:00:00.000Z</updated>
-    <summary>I keep a small file of project claims beside the evidence for each one. It preserves the difference between a measured result, an estimate, and something we believe but have not tested.</summary>
+    <summary>I keep a small file in every project that pairs each claim with its actual evidence. Six months later, it stops rough estimates from getting promoted into facts.</summary>
   </entry>
   <entry>
     <title>Demos Close Deals. Boring Systems Keep Them.</title>
@@ -93,7 +93,7 @@
     <link href="https://aadesh-ingle.github.io/blog/demos-close-deals-boring-systems-keep-them/"/>
     <published>2025-09-13T00:00:00.000Z</published>
     <updated>2025-09-13T00:00:00.000Z</updated>
-    <summary>Ninety days after a successful AI demo, clients ask about failed batches, monthly cost, and recovery paths. Renewals depend on the answers.</summary>
+    <summary>Ninety days after an AI deal closes, nobody talks about the demo anymore. They ask why Tuesday's batch failed, what the monthly bill looks like, and who fixes it when something breaks.</summary>
   </entry>
   <entry>
     <title>What Actually Happens When You Call an LLM API</title>
@@ -101,7 +101,7 @@
     <link href="https://aadesh-ingle.github.io/blog/what-actually-happens-when-you-call-an-llm-api/"/>
     <published>2025-08-09T00:00:00.000Z</published>
     <updated>2025-08-09T00:00:00.000Z</updated>
-    <summary>An LLM request crosses rate limits, tokenization, scheduling, inference, streaming, and billing before your application sees a response. That fuller model makes 429s, latency drift, and surprising bills easier to debug.</summary>
+    <summary>An LLM request crosses gateways, tokenizers, queues, prefill, decode, and billing before your app sees a byte. Keeping those stages separate makes 429s, slowdowns, and surprise bills much easier to debug.</summary>
   </entry>
   <entry>
     <title>Running Two Model Providers in Production</title>
@@ -109,7 +109,7 @@
     <link href="https://aadesh-ingle.github.io/blog/running-two-model-providers-in-production/"/>
     <published>2025-06-21T00:00:00.000Z</published>
     <updated>2025-06-21T00:00:00.000Z</updated>
-    <summary>We run OpenAI and Gemini across client deployments. Prompts need provider-specific work; the eval cases, contracts, and traces are what let us move safely between them.</summary>
+    <summary>We run OpenAI and Gemini in production across client systems. Prompts rarely port cleanly across providers, so the eval suite, contracts, and traces do the heavy lifting.</summary>
   </entry>
   <entry>
     <title>Own the Failure Before It Becomes a Story</title>
@@ -117,7 +117,7 @@
     <link href="https://aadesh-ingle.github.io/blog/own-your-got-damn-failures/"/>
     <published>2025-03-21T00:00:00.000Z</published>
     <updated>2025-03-21T00:00:00.000Z</updated>
-    <summary>After watching a friend write carefully about a breakup, I started treating personal failures more like postmortems: record what happened before memory makes my role smaller.</summary>
+    <summary>Watching a friend write honestly through a breakup showed me how fast I rewrite my own mistakes. Now I try to log what happened before memory softens my part.</summary>
   </entry>
   <entry>
     <title>Why Output Tokens Cost More Than Input</title>
@@ -125,7 +125,7 @@
     <link href="https://aadesh-ingle.github.io/blog/why-output-tokens-cost-more/"/>
     <published>2025-02-15T00:00:00.000Z</published>
     <updated>2025-02-15T00:00:00.000Z</updated>
-    <summary>Output generation is sequential and keeps cached state in GPU memory while a response runs. That mechanism helps explain the price gap and changes how I set output limits, prompt order, and streaming.</summary>
+    <summary>Generating output tokens runs sequentially and holds KV-cache state in GPU memory until a response finishes. Understanding that split changes how we cap outputs, order prompts, and pick schemas.</summary>
   </entry>
   <entry>
     <title>Principles I Reread Before Starting Anything New</title>
@@ -133,7 +133,7 @@
     <link href="https://aadesh-ingle.github.io/blog/principles-i-reread-before-starting-anything-new/"/>
     <published>2024-08-18T00:00:00.000Z</published>
     <updated>2024-08-18T00:00:00.000Z</updated>
-    <summary>Six notes I reread before a new project or commitment. Each comes from a decision that cost more than writing the rule down would have.</summary>
+    <summary>Six notes in my phone that I reread before starting a new project or commitment. Every single one is a tax I already paid once.</summary>
   </entry>
   <entry>
     <title>The Unreasonable Effectiveness of Cleaning Data</title>
@@ -141,7 +141,7 @@
     <link href="https://aadesh-ingle.github.io/blog/the-unreasonable-effectiveness-of-cleaning-data/"/>
     <published>2024-04-14T00:00:00.000Z</published>
     <updated>2024-04-14T00:00:00.000Z</updated>
-    <summary>A logistics customer's transporter table had missing identifiers, aliases, and duplicate companies. Cleaning it improved the downstream systems that depended on those records.</summary>
+    <summary>I spent a quarter cleaning a logistics customer's transporter table. Fixing missing IDs, name variants, and duplicate companies improved every downstream system that read from it.</summary>
   </entry>
   <entry>
     <title>BLEU Lies</title>
@@ -149,7 +149,7 @@
     <link href="https://aadesh-ingle.github.io/blog/bleu-lies/"/>
     <published>2022-11-12T00:00:00.000Z</published>
     <updated>2022-11-12T00:00:00.000Z</updated>
-    <summary>My image-captioning model scored ROUGE-L 39 and BLEU 10.3 on the same outputs. Reading the captions showed where both numbers were misleading.</summary>
+    <summary>My image-captioning model scored ROUGE-L 39 and BLEU 10.3 on the exact same outputs. Reading hundreds of captions beside their photos showed what both numbers missed.</summary>
   </entry>
   <entry>
     <title>Search for Languages the Internet Forgot</title>
@@ -157,6 +157,6 @@
     <link href="https://aadesh-ingle.github.io/blog/search-for-languages-the-internet-forgot/"/>
     <published>2022-07-09T00:00:00.000Z</published>
     <updated>2022-07-09T00:00:00.000Z</updated>
-    <summary>My Master's work tested dense retrieval where training pairs, benchmarks, and web text were scarce. The hardest part was building evidence that retrieval worked in the target languages.</summary>
+    <summary>My Master's thesis tested dense retrieval where training pairs, benchmarks, and web text were scarce. Building trustworthy relevance judgments in the target languages turned out to be the real bottleneck.</summary>
   </entry>
 </feed>

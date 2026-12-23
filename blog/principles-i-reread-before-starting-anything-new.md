@@ -4,24 +4,30 @@ Date: August 18, 2024
 Tags: #craft
 Canonical: https://aadesh-ingle.github.io/blog/principles-i-reread-before-starting-anything-new/
 
-I keep a short list in my notes app and reread it before a new project, client, or commitment. Each item records a mistake I would rather not pay for again.
+I keep a short note pinned in my notes app and reread it before taking on a new project, a new client, or any serious commitment. Atul Gawande wrote an entire book ([The Checklist Manifesto](https://atulgawande.com/book/the-checklist-manifesto/)) on why experienced people still rely on short written checks once work gets messy. Mine is less formal than a surgical checklist. Every item is just a mistake I've already paid for once and would rather avoid paying for twice.
 
-**Solve the right problem before writing a single line of code.** Several projects I regret delivered the requested feature without improving the workflow. I now treat the initial problem statement as a hypothesis and ask to see the work before accepting it as a specification.
+### 1. Check the problem before opening an editor
 
-**Decide with evidence, not opinions.** Earlier this year I was sure about an architecture, and a colleague was sure about the opposite, and we did the thing teams do: we argued. The argument produced nothing for a week. Fifty test cases produced an answer in two days. I've stopped trusting my certainty as an input; it's a feeling, not a measurement. When two smart people disagree for more than a day, the cheapest path forward is almost never more discussion. It's a test.
+A few projects I genuinely regret shipped the exact feature someone asked for and barely moved the actual workflow. Now I treat the first problem statement like a rough guess. Before accepting it as a spec, I want to sit down and watch how the work actually happens.
 
-**Be comfortable deleting your own work.** I have deleted months of work after evidence showed that the first design was wrong. Defending the implementation would have cost more than replacing it, even when the replacement felt wasteful at first.
+### 2. Run a test before you win the argument
 
-**Prefer work that stays quiet in production.** I have a weakness for elegant designs that demand continuing attention. A system that handles its known failures and can be operated by the client's team is usually the better result.
+Earlier this year I was completely sure about an architecture, a colleague was just as sure about the opposite one, and we did what smart engineers love to do: we argued. A whole week of debate got us nowhere. Fifty test cases gave us an answer in two days. Since then I've stopped treating my own certainty as real evidence. Certainty is just a strong feeling. Whenever two good people disagree for more than a day, another meeting rarely settles it. A small test usually does.
 
-**Say what you didn't measure.** The habit I'm most deliberate about: stating the boundary of what I actually know. "That number is an estimate, not a measurement." "This worked in our setting; I haven't tested yours." It feels like weakening your case. In practice it's the only thing that makes the rest of your case believable, and it's the difference between a reputation that compounds and one that needs constant maintenance.
+### 3. Be willing to delete your own code
 
-**Show up on a schedule, not on inspiration.** Before my Master's, I spent close to four years teaching at shelter homes on Saturdays. Nothing about any single Saturday was remarkable, and that was the entire point: the value was in the accumulation, which only existed because the schedule didn't negotiate with my mood. Everything durable I've built since, skills, trust, this writing habit, has worked the same way. Inspiration is a lovely visitor and a terrible employer.
+I've thrown away months of my own work once evidence showed the first design was wrong. It feels awful in the moment, almost wasteful. Every time I've fought to defend a bad implementation anyway, keeping it alive ended up costing far more than starting over.
 
-**What this post is in conversation with**
+### 4. Build things that stay quiet in production
 
-- [The Checklist Manifesto](https://atulgawande.com/book/the-checklist-manifesto/): Gawande shows why experienced people still use short written checks when the work becomes too complex to hold in memory.
-- [Documenting Architecture Decisions](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions): Nygard's decision-record format preserves context and consequences while the reasons for a choice are still available.
-- [DORA metrics](https://dora.dev/guides/dora-metrics/): A software-delivery example of deciding with measured signals rather than team confidence.
+I still have a soft spot for clever designs, and almost every clever design I've ever built wanted constant babysitting. The better system is usually the duller one: it handles the failure modes we already know about, and the client's own team can run it without calling me.
 
-I notice, rereading the list, that none of these are about technology. That tracks. The technical decisions change with every project; these are the ones that follow me from project to project, which is how I know they're mine.
+### 5. Say out loud what you didn't measure
+
+This is the habit I have to force myself to keep. Saying "we estimated that number from a handful of cases" or "this worked in our setup, and I haven't tested yours yet" always feels like I'm poking holes in my own pitch. In practice, it's what makes people trust everything else I say. You either build a reputation that compounds on its own or you spend all your energy propping one up.
+
+### 6. Put it on a schedule
+
+Before my Master's, I spent close to four years teaching at shelter homes on Saturdays. Nothing about any single Saturday was memorable on its own, which was kind of the whole point. The real value only showed up because it accumulated, and it only accumulated because the calendar didn't ask whether I felt motivated that morning. Most durable things I've built since (skills, trust, writing on this blog) have worked the exact same way. Inspiration makes for a nice afternoon; it's a terrible thing to depend on.
+
+Looking back over the list, none of these mention a language, a model, or a framework. That probably tracks. The stack changes on every project; these are the mistakes that keep following me from one to the next.

@@ -4,49 +4,24 @@ Date: November 8, 2025
 Tags: #agents, #production, #craft
 Canonical: https://aadesh-ingle.github.io/blog/where-the-human-belongs-in-the-loop/
 
-"Human in the loop" often appears in a design as soon as an AI workflow feels risky. We use review steps in several pipelines, but the presence of a reviewer says little about whether the review improves safety or quality. That depends on which cases reach the person and what the system records after a correction.
+"Human in the loop" shows up in almost every architecture doc the second an AI workflow starts looking risky. We put human review into several pipelines ourselves, and the first thing you learn in production is that slapping a reviewer onto a workflow says nothing about whether quality or safety actually improved.
 
-## The failure mode
+The default design is the worst one: send every single output to a review queue. Pretty quickly your throughput is capped by how fast a person can click, and anyone staring at a long stream of mostly-correct outputs slips into approving on autopilot. You end up paying for both automation and manual labor while nobody tracks how often the reviewer actually caught a mistake.
 
-The default design sends every output to a reviewer. Throughput becomes limited by that queue, and a person facing mostly-correct work starts approving by habit. The organization continues paying for both automation and manual review without measuring how often the reviewer changes the result.
+Reviewer attention is a scarce budget, so we route accordingly. High-confidence, reversible actions go straight through without blocking on a person. Uncertain outputs and irreversible actions pause for human review. We still pull a steady random sample from the autonomous lane, because without sampling you have no way of noticing when your confidence thresholds go stale.
 
-## The version that works
+## What gets thrown away at approval
 
-We treat reviewer attention as a limited system resource. High-confidence, reversible outputs can proceed, while uncertain cases and irreversible actions wait for a person. Sampling from the autonomous lane still matters because the team needs evidence that its confidence thresholds remain calibrated.
+A lot of review UIs overwrite the model's draft with whatever the reviewer typed and call it done. Saving only the final approved value throws away the exact signal that makes the system better.
 
-A correction helps future runs only when the team keeps the original output, the change, and the reason for it. We promote repeated corrections into golden cases, retrieval changes, or policy code. Clusters in the review queue then show which failure class deserves engineering work instead of asking reviewers to fix the same symptom indefinitely.
+Every time a person edits an output, we want the diff stored as structured data: what the model originally proposed (along with its confidence score, source pointers, and why it got routed to review), the exact field, sentence, tool call, or decision the reviewer changed, and a tag for the failure class. Was it missing context, bad retrieval, weak extraction, a tool error, a policy gap, or genuinely ambiguous input?
 
-The hidden infrastructure is resumability. If a workflow pauses for approval, it has to resume from the same state after minutes, hours, or a browser refresh. That means the approval is not a chat message. It is persisted state with an audit trail: what action was proposed, who changed it, what the system did after the decision, and which future cases should learn from the correction.
+One correction fixes a single run. Ten corrections in the same cluster tell you what to work on next sprint. That cluster becomes a golden eval case, an alias dictionary entry, a retrieval fix, a piece of policy code, or a clear decision to stop trying to automate that slice for now. Otherwise you're asking reviewers to fix the same symptom over and over indefinitely.
 
-**A review queue becomes useful only after correction**
+## Pausing cleanly and tuning the threshold
 
-1. **Route** Send only uncertain, high-stakes, or sampled cases to review. _Attention is budget._
-2. **Correct** Capture the reviewer change as structured data, not just a saved final answer. _The diff is the lesson._
-3. **Cluster** Group corrections by failure mode: missing context, bad threshold, tool error, policy gap. _One correction is a case; ten are roadmap._
-4. **Promote** Turn repeated corrections into eval cases, retrieval fixes, policy code, or product changes. _The loop actually loops._
+The unglamorous plumbing underneath all of this is resumability. When a workflow stops for approval, a human might come back minutes later, hours later, or after refreshing the browser tab completely. You have to persist the execution state and an audit trail (what was proposed, who edited it, and what ran after the decision) so the run can wake back up cleanly. That's the exact problem tools like [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) and the [OpenAI Agents SDK human-in-the-loop flow](https://openai.github.io/openai-agents-js/guides/human-in-the-loop/) are built around.
 
-**The correction is the data product**
+Routing by confidence also has to prove itself against real reviewers. You can't trust a confidence score until you've checked it against real people. We start with broad human review, compare the system's confidence against reviewer verdicts, and widen the autonomous lane only where the measurements hold up. Those thresholds stay versioned and monitored, because model updates or shifts in customer data can break calibration fast.
 
-**Original output:** what the system proposed, with confidence, source pointers, and the route that sent it to review.
-
-**Human correction:** the exact field, sentence, tool call, or decision the reviewer changed.
-
-**Failure class:** missing context, bad retrieval, policy gap, weak extraction, tool error, or genuinely ambiguous input.
-
-**Promotion path:** eval case, alias dictionary, prompt change, product rule, or "do not automate this yet."
-
-_Saving only the approved final answer throws away the part that teaches the system._
-
-**What this post is in conversation with**
-
-- [Production-grade HITL with LangGraph](https://www.reddit.com/r/LangChain/comments/1pys6wv/implementing_productiongrade_humanintheloop_hitl/): Practitioners discuss storing approval state outside the prompt so a workflow can pause and resume safely.
-- [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts): Official docs for the pattern this post relies on: pause execution, persist state, wait for outside input, then resume.
-- [OpenAI Agents SDK human-in-the-loop](https://openai.github.io/openai-agents-js/guides/human-in-the-loop/): Demonstrates an approval-based run that pauses on a tool call and resumes from saved state.
-- [The Agent Loop](https://getglad.me/writing/the-agent-loop/): Connects approval layers with trajectory tests and trace-based debugging for agent runs.
-- [AI Human in the Loop](https://redis.io/blog/ai-human-in-the-loop/): Catalogues four production patterns: approval gates, confidence escalation, structured review queues, and feedback loops.
-
-## Calibrating the route
-
-Routing by confidence requires evidence that the score predicts human agreement. We begin with broad review, compare system confidence with reviewer verdicts, and widen the autonomous lane only where the measurements support it. The thresholds stay versioned and observable because model or input drift can invalidate them.
-
-When I review a human-in-the-loop design, I look for two decisions: which cases require human judgment, and where corrections go afterward. Without explicit answers, the review queue adds latency while teaching the system nothing.
+If you run a review queue today, pull your numbers and check how often reviewers actually change an output. If that rate is near zero, you're burning human attention on work that didn't need a gate. If it stays high month after month without dropping, your corrections are disappearing into a void.

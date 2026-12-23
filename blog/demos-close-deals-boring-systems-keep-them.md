@@ -4,43 +4,24 @@ Date: September 13, 2025
 Tags: #production, #engineering, #craft
 Canonical: https://aadesh-ingle.github.io/blog/demos-close-deals-boring-systems-keep-them/
 
-About ninety days after an AI contract is signed, the conversation changes. The client stops discussing the successful demo and starts asking why Tuesday's batch failed, what the system costs per month, and what happens when an input looks like *this*.
+About ninety days after an AI contract gets signed, the conversation changes. The client stops talking about how cool the demo was and starts asking why Tuesday's batch failed, what the system costs per month, and what happens when an input looks like *this*.
 
-A demo runs on selected input in a meeting with the builders present. Production receives whatever the workflow produces, including malformed input and provider failures, while the builders are elsewhere. In the deployments we have shipped, the model's average quality has rarely explained the support burden by itself.
+A demo runs on hand-picked inputs in a meeting with the builders sitting right there. Production eats whatever the workflow throws at it, malformed records and provider outages included, while the builders are somewhere else. Across the deployments we've shipped, average model quality is rarely what drives the support load.
 
-## The unglamorous list
+## What gets judged after launch
 
-What actually gets judged after day ninety:
+After day ninety, nobody cares how clever the prompt is. When an upstream provider hiccups, does the system degrade cleanly or knock over the whole workflow? When the model gets one wrong (and over enough runs it always will), does anyone catch it before a customer does? Can the client's own team inspect what happened and why, or does every weird output become a support ticket for us? And as volume climbs, does the cost curve stay flat, or does success itself become the budget problem?
 
-- Does it degrade gracefully when an upstream provider hiccups, or does it take the client's workflow down with it?
-- When it's wrong (and on a long enough timeline it is always sometimes wrong), does anyone find out before the customer does?
-- Can the client's own team understand what it did and why, or does every anomaly become a support ticket to us?
-- Is the cost curve flat as volume grows, or does success itself become the budget problem?
+None of those questions come up during the sales demo. All of them decide how much attention the system needs once it's live, and whether the client can ever run it without us.
 
-These questions rarely appear in the sales demo. They determine how much attention the system requires after launch and whether the client can operate it without us.
+## Making support boring before volume hits
 
-**What I want in place before the client stops watching the demo**
+When I call a system "boring," I mean the common failures already have an owner, a signal, and a way out. Someone's name is explicitly attached to workflow errors, model regressions, provider incidents, and cost anomalies. The team watches concrete numbers like eval pass rate, exception queue size, p95 latency, cost per workflow, and failed tool calls instead of waiting for an angry email. Google's SRE workbook makes the same point in its chapter on [implementing SLOs](https://sre.google/workbook/implementing-slos/): production trust comes from explicit targets and agreed policies. Reassuring talk doesn't hold up.
 
-**Owner:** named person or team for workflow errors, model regressions, provider incidents, and cost anomalies.
+The boring layer also needs real fallbacks wired in before things go sideways: a manual lane, a retry policy, a degraded mode, clear rules for switching providers, and a plain message users see when automation pauses. Just as important, the client's own ops team needs a place to inspect a run, fix an exception, export the evidence, and tell whether engineering even needs to be called. Getting there takes work the original demo never shows.
 
-**Signals:** eval pass rate, exception queue size, latency p95, cost per workflow, failed tool calls, and unresolved customer-visible errors.
+## The trap at signing time
 
-**Fallbacks:** manual lane, retry policy, degraded mode, provider switch criteria, and the message users see when automation pauses.
+On the day a contract gets signed, two vendors can put on almost identical demos while only one of them actually built retries, idempotency, observability, fallbacks, and an eval suite. You can't see the gap in the room. It stays hidden until volume ramps up or a provider has a bad day. Building that operational layer early, before the client has felt the pain that justifies it, means betting on failures they haven't seen yet.
 
-**Client handoff:** where they inspect a run, correct an exception, export evidence, and decide whether engineering needs to be called.
-
-_The point is not ceremony. It is making support boring before volume makes support expensive._
-
-**What this post is in conversation with**
-
-- [The Principles of Production AI](https://www.inngest.com/blog/principles-of-production-ai): Describes the eval, guardrail, orchestration, and observability work required to move an AI system past a pilot.
-- [Datadog LLM guardrails best practices](https://www.datadoghq.com/blog/llm-guardrails-best-practices/): Covers runtime validation, sensitive-data handling, tool misuse, and monitoring the guardrails themselves.
-- [Implementing SLOs](https://sre.google/workbook/implementing-slos/): The SRE framing is useful here: production trust comes from explicit service targets and agreed policies, not reassuring language.
-
-## The trap
-
-At signing time, two vendors can produce similar demonstrations while only one has retries, idempotency, observability, fallbacks, and an eval suite. The difference may remain invisible until volume grows or a provider has a bad day. Building that operational layer before the client can see its value requires judgment about the failures likely to arrive later.
-
-I use "boring" for a system whose common failures already have owners, signals, and recovery paths. The client's ops team can inspect an anomaly and correct it without turning each one into an engineering incident. Reaching that point takes work that the original demo does not show.
-
-A strong demo still matters because the model can do work worth showing. After the contract, the client lives with the runbook, exception queue, and monthly bill. Those are also what an existing customer will discuss when a prospect asks them for a reference.
+A strong demo still matters, because the model has to do real work worth showing. After signing, though, the client lives with the runbook, the exception queue, and the monthly bill. When a prospect calls them for a reference, those are the things they actually talk about.

@@ -4,36 +4,24 @@ Date: November 12, 2022
 Tags: #evals, #research
 Canonical: https://aadesh-ingle.github.io/blog/bleu-lies/
 
-I spent this term building an image captioning model. The classic setup, trained and evaluated on sampled COCO data. It landed at ROUGE-L 39 and BLEU 10.3, and I want to write down what those two numbers taught me, because it wasn't about captioning.
+ROUGE-L 39. BLEU 10.3. Same image-captioning model, same sampled COCO evaluation set, same generated captions.
 
-ROUGE-L of 39 suggested a system that was roughly doing its job, while BLEU of 10.3 suggested one that was barely functional. Both scores came from the same outputs and references. Reporting either number alone would have given a distorted picture of the model.
+I'd spent the term training that model, and staring at those two numbers side by side was confusing enough that I finally did what I should've done from the start. ROUGE-L 39 looked like a system roughly doing its job. BLEU 10.3 looked like a system that barely worked. If I'd put either number alone in a report, a reader would've walked away with the wrong impression.
 
-I read hundreds of captions beside their images and references. That inspection began after the score table was complete, and it explained more of the model's behavior than either aggregate metric.
+After the score table was already done, I sat down and read hundreds of generated captions next to their actual photos and reference texts. Those two evenings taught me far more than the two weeks I'd spent watching metric curves move.
 
-## What the numbers couldn't see
+## What showed up next to the photos
 
-The model produced fluent sentences with an entity, action, and scene. BLEU penalized acceptable wording changes such as "a man riding a bike" against "person on a bicycle." Both metrics could also reward reference-like phrasing that described the image incorrectly, including captions that invented an object.
+The model was writing fluent sentences with an entity, an action, and a scene. BLEU punished completely valid phrasing changes: `"a man riding a bike"` got dinged against `"person on a bicycle"` because the n-grams didn't line up. Worse, both metrics happily rewarded captions that sounded like COCO English even when they got the photo flat-out wrong. A caption describing a dog where none existed could match COCO wording closely enough to score well, and you'd only catch the hallucination the second you looked at the picture.
 
-The metrics measured similarity to reference text. My evaluation question was whether the caption described the image correctly. Semantic substitutions and hallucinated objects exposed the difference between those two targets.
+The mismatch was straightforward. Both metrics measured surface similarity to reference text, while I actually wanted to know if the caption described the image. [The original BLEU paper](https://aclanthology.org/P02-1040/) was built for cheap, corpus-level machine translation evaluation, where n-gram precision makes more sense than judging a single photo description. Caption-specific metrics try to close that gap: [CIDEr](https://openaccess.thecvf.com/content_cvpr_2015/html/Vedantam_CIDEr_Consensus-Based_Image_2015_CVPR_paper.html) weights consensus across multiple human references, and [SPICE](https://arxiv.org/abs/1607.08822) checks semantic scene structure instead of raw word overlap. Better metrics help, but an aggregate score still hides failure modes until you look at the examples themselves.
 
-Some incorrect captions still scored well. A sentence describing a dog where none existed could match COCO phrasing closely enough to pass an n-gram comparison. Reading the caption beside the image exposed that failure immediately.
+## What stuck
 
-BLEU was designed for corpus-level machine translation rather than judging whether one caption described one image. CIDEr incorporates consensus across references, and SPICE evaluates semantic scene content. Those metrics address parts of the mismatch, but I still need output inspection to identify the failures hidden by an aggregate score.
+A clean results table carries way more authority than it's earned. BLEU's blind spots have been documented in the literature for years, and I still caught myself trusting the table until the numbers contradicted each other.
 
-**What this post is in conversation with**
+Now I treat a big split between two reasonable metrics as an alarm bell. When ROUGE-L and BLEU pull that far apart on the same outputs, the disagreement is telling you the numbers aren't measuring what you care about, so it's time to open the raw data.
 
-- [BLEU: a Method for Automatic Evaluation of Machine Translation](https://aclanthology.org/P02-1040/): The original BLEU paper is useful context because BLEU was designed for cheap corpus-level MT evaluation, not image-understanding diagnosis.
-- [CIDEr: Consensus-Based Image Description Evaluation](https://openaccess.thecvf.com/content_cvpr_2015/html/Vedantam_CIDEr_Consensus-Based_Image_2015_CVPR_paper.html): Introduces a caption metric based on human consensus, which is closer to the captioning problem than raw n-gram precision alone.
-- [SPICE: Semantic Propositional Image Caption Evaluation](https://arxiv.org/abs/1607.08822): SPICE shows why n-gram overlap is neither necessary nor sufficient for approximating human caption judgment.
+Reading actual outputs beside their inputs turned into my default first step before I trust any summary score: captions next to photos, extracted fields next to the source message, agent replies next to the thread that triggered them. That's the ground truth every automated metric is trying to approximate anyway.
 
-## What I changed after that
-
-Written down so I don't let a clean table do too much work:
-
-1. **A single number is a summary of a judgment, not the judgment itself.** The metric was designed by someone, for some purpose, with known failure modes. BLEU's are documented in the literature going back years, and I still got fooled, because a number on a results table radiates more authority than it has earned.
-2. **When two reasonable metrics disagree this much, the disagreement is information.** It's the evaluation telling you it doesn't capture what you care about, and that you'd better go look with your own eyes.
-3. **Reading the outputs is not the unscientific fallback.** It's the ground truth the metrics are approximating. I found more real problems in two evenings of reading captions than in two weeks of watching scores.
-
-Before trusting a metric, I inspect it beside the artifacts it summarizes: captions with images, extracted fields with source messages, and agent replies with the conversation that produced them.
-
-I pinned a three-word note above my desk: **look at the outputs**. The models and metrics will change, but I expect to keep that part of the evaluation process.
+I pinned a three-word note above my desk after that project: **look at the outputs**.

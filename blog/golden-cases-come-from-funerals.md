@@ -4,59 +4,22 @@ Date: June 7, 2026
 Tags: #evals, #production, #engineering
 Canonical: https://aadesh-ingle.github.io/blog/golden-cases-come-from-funerals/
 
-People ask where our eval test cases come from, expecting a methodology or a framework with a name. In our suites, most golden cases began as production failures.
+People sometimes ask where our eval test cases come from, usually expecting a named framework or a tidy sampling rubric. The honest answer is much less glamorous: almost all of our golden cases started as production failures.
 
-We added one after an agent agreed to a rate it should have rejected. Another preserves the phrasing that caused a tool call to misfire. A third checks the two similarly named cities that an extraction once swapped. Each case keeps the input shape that exposed the failure.
+One came from an agent that agreed to a rate it should've rejected. Another preserves the exact phrasing that caused a tool call to misfire. A third exists because an extraction step once swapped two similarly named cities. Each case holds onto the messy input that actually broke us.
 
-The suite records our mistakes because production supplies cases our design reviews did not anticipate.
+Cases you invent before launch mostly reflect what your team already knows to worry about. You write tests for the edge cases you talked through in design review, and the system passes them. Then real traffic shows up with half-finished context, stale records, awkward phrasing, and strange interactions between two components that worked fine when tested apart. Those failures map the real blind spots in how you thought the workflow behaved.
 
-## Why invented cases underperform
+Every production incident, user complaint, and human reviewer correction is a labeled example you already paid for. Letting it evaporate into a Slack thread after the hotfix goes out is a waste. Turning it into an executable test keeps that exact shape from blindsiding you again after the next prompt tweak or model upgrade.
 
-Cases written before launch reflect what the team already understands about the problem. Production adds unfamiliar phrasing, partial context, stale data, and interactions between components that were tested separately. Those failures expose gaps in the team's model of the workflow.
+## What goes into the PR
 
-Our rule is to keep the evidence from each diagnosed failure. Production incidents, user complaints, and reviewer corrections are labeled examples acquired at real cost. Turning them into executable cases prevents the same input shape from surprising us again.
+Whenever we diagnose a production bug, the regression case goes into the same pull request as the fix. We name the case after the failure class so it's easy to search later, then save the real input (redacted for PII, but leaving the typos, formatting quirks, and awkward wording intact). If you clean the text up while turning it into a fixture, you end up turning a real bug into an easy toy example.
 
-## The mechanics, such as they are
+The assertion specifies the product behavior that has to survive future model swaps: refuse the rate, escalate to a human, extract the right city, call the right update tool, or ask a clarifying question. Deterministic checks handle everything objective first; a judge rubric only steps in for genuinely subjective qualities like tone or helpfulness.
 
-When we diagnose a failure, the fix includes the case that exposed it. We keep the actual input, anonymized where needed, and add an assertion for the behavior we expected. The code fix and the regression case belong in the same pull request.
+We also attach a short note with the incident date, an owner, and one sentence explaining what broke. Without that breadcrumb, six months later somebody doing test cleanup will look at a weird-looking fixture, have no idea why it exists, and delete it. And we keep those cases across architecture rewrites. You might throw out the old implementation, and the same messy ambiguities in your customer's data will still be there.
 
-Two details matter more than they look:
+One habit I wish we'd started earlier is saving the full trace shape along with the message text. If a failure involved retrieval, keep the retrieved context. If a tool misfired, keep the tool arguments. If timing triggered the bug, keep the timestamps. Saving only the final user message often leaves you testing the wrong layer of the stack.
 
-Keep the case after an architecture change. The old implementation may disappear while the underlying domain ambiguity remains.
-
-Record why the case exists with the incident date and a one-line explanation. Unexplained cases become cleanup candidates once nobody remembers the production failure behind them.
-
-One more detail I would add now: keep the trace shape, not only the text. If the failure involved retrieval, keep the retrieved context. If it involved a tool, keep the tool arguments. If it involved timing, keep the timestamps. A golden case that saves only the final user message is often a unit test for the wrong layer.
-
-**The smallest useful golden case**
-
-**Name:** short, stable, searchable. Prefer the failure class over the implementation detail.
-
-**Input:** the original thread, message, transcript, document, or tool trace, redacted but not sanitized into something easier.
-
-**Expected:** the product behavior that must survive model swaps: refuse, escalate, extract, update, or ask a clarifying question.
-
-**Assertions:** deterministic checks first; judge rubric only for tone, usefulness, or other genuinely subjective output.
-
-**Note:** incident date, owner, and the sentence explaining what pain this case prevents from coming back.
-
-_This is the shape I want before the incident is allowed to be called fixed._
-
-**The minimum record that survives the next rewrite**
-
-| Case | Why it exists | What it checks | Who can delete it |
-| --- | --- | --- | --- |
-| **Input** | Preserves the exact thread shape, phrasing, or document structure that broke the system. | The system must still understand this class of input after model or prompt changes. | Nobody without replacing the coverage. |
-| **Expected behavior** | Names the product contract, not the old implementation. | Correct tool, refusal, field extraction, rate bound, or escalation. | Product/engineering together. |
-| **Failure note** | Keeps the institutional memory attached to the test. | Prevents "mysterious old case" cleanup. | The person who can explain the incident. |
-| **Assertions** | Makes the case executable instead of anecdotal. | Deterministic first; judge only where judgment is required. | The test owner. |
-
-**What this post is in conversation with**
-
-- [OpenAI Evals](https://github.com/openai/evals): Implements evals as datasets paired with task-specific graders, including private cases for workflow-specific behavior.
-- [LangSmith Evaluation](https://docs.langchain.com/langsmith/evaluation): Documents datasets built from curated cases, historical traces, or synthetic examples and the experiments run against them.
-- [Promptfoo](https://github.com/promptfoo/promptfoo): Practical CI-oriented reference for comparing prompts, models, providers, and red-team cases without treating examples as one-off anecdotes.
-
-Over time, the suite becomes a history of failures that matter to this particular product. We run that history against each model migration and compare the new behavior with the contract captured in the cases.
-
-We still add designed coverage and synthetic cases. The production cases carry something those methods cannot supply on their own: the exact context, phrasing, and component interaction that reached a user once.
+We still write designed coverage and synthetic tests before shipping new features. Production cases supply what synthetic ones miss: the exact mix of phrasing, stale state, and interacting components that actually reached a user once. We run that whole history against every model migration we do.
