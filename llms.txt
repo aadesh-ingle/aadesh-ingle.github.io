@@ -1,6 +1,6 @@
 # Aadesh Ingle
 
-> Founding engineer at Tailored AI building voice agents, data pipelines, and the evals that keep them working once real customers show up.
+> Founding engineer at Tailored AI building production AI systems, data pipelines, and the evals that keep them working once real customers show up.
 
 Every post on this site has a clean markdown version at `/blog/<slug>.md`. For example, https://aadesh-ingle.github.io/blog/evals-are-the-operating-system/ is also available at https://aadesh-ingle.github.io/blog/evals-are-the-operating-system.md.
 
@@ -42,7 +42,7 @@ Every post on this site has a clean markdown version at `/blog/<slug>.md`. For e
 ## Pages
 
 - [Writing](https://aadesh-ingle.github.io/blog/): Notes on voice agents, evals, retrieval, and what actually breaks once AI software meets real users.
-- [About](https://aadesh-ingle.github.io/about/): About Aadesh Ingle: founding engineer at Tailored AI building voice agents, data pipelines, and eval harnesses.
+- [About](https://aadesh-ingle.github.io/about/): About Aadesh Ingle: founding engineer at Tailored AI building production AI systems, data pipelines, and eval harnesses.
 - [Books](https://aadesh-ingle.github.io/books/): Books that stuck with me, with short notes and highlights from each.
 - [Gallery](https://aadesh-ingle.github.io/gallery/): Photos from trails, coasts, and quiet evenings.
 - [Lists](https://aadesh-ingle.github.io/list/): Essays and links worth coming back to, plus a directory of people building local AI.
